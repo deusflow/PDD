@@ -342,13 +342,13 @@ export const TeoriDecoderModal: React.FC<TeoriDecoderModalProps> = ({
       badge: 'B15 vs A43',
       rows: [
         { ok: true, text: 'Særlig opmærksom på færdselstavlen → ✅ Всегда отмечаем важный дорожный знак.' },
-        { ok: false, text: 'Vejindsnævring længere fremme → ❌ ЛОВУШКА! Сужение дороги — это красный треугольник A43, а не синий B15.' },
+        { ok: true, text: 'Vejindsnævring længere fremme → ⚠️ Внимание! Если впереди реально сужается проезжая часть (2 полосы сходятся в 1), Drive4you засчитывает это как физический факт (Ja), даже при знаке B15!' },
         { ok: false, text: 'Reglen for vognbaneskift → ❌ ЛОВУШКА! При слиянии действует не vognbaneskift, а sammenfletning.' },
         { ok: true, text: 'Reglen for sammenfletning → ✅ Да! Синий B15 = взаимная «молния» (один за другим).' },
       ],
       rowsUk: [
         { ok: true, text: 'Særlig opmærksom på færdselstavlen → ✅ Завжди відмічаємо важливий дорожній знак.' },
-        { ok: false, text: 'Vejindsnævring længere fremme → ❌ ПАСТКА! Звуження дороги — це червоний трикутник A43, а не синій B15.' },
+        { ok: true, text: 'Vejindsnævring længere fremme → ⚠️ Увага! Якщо попереду реально звужується проїзна частина (2 смуги сходяться в 1), Drive4you зараховує це як фізичний факт (Ja), навіть при знаку B15!' },
         { ok: false, text: 'Reglen for vognbaneskift → ❌ ПАСТКА! При злитті діє не vognbaneskift, а sammenfletning.' },
         { ok: true, text: 'Reglen for sammenfletning → ✅ Так! Синій B15 = взаємна «блискавка» (один за одним).' },
       ],
@@ -562,6 +562,22 @@ export const TeoriDecoderModal: React.FC<TeoriDecoderModalProps> = ({
         <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5 sm:px-6">
           {activeTab === 'decoder' && (
             <>
+              {/* Golden Rule: 4 independent Ja/Nej */}
+              <section className="rounded-2xl border border-amber-200/80 bg-amber-50/60 p-4 dark:border-amber-900/50 dark:bg-amber-950/25">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-amber-900 dark:text-amber-300">
+                  {pick(
+                    'Главный секрет Teoriprøven: в билете 4 НЕЗАВИСИМЫХ «Ja / Nej», а не «1 лучший ответ»!',
+                    'Головний секрет Teoriprøven: у білеті 4 НЕЗАЛЕЖНИХ «Ja / Nej», а не «1 найкраща відповідь»!'
+                  )}
+                </h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-amber-950/90 dark:text-amber-200/90">
+                  {pick(
+                    'Частая ошибка: выбрать только главное действие («снижаю скорость») и не отметить «обращаю внимание на знак» и «обращаю внимание на оленя/патруль». В Дании 3 из 4 (и даже 4 из 4) строчек спокойно бывают Ja! Каждая строчка проверяет свой слой: 1) Видишь знак? (Ja) → 2) Видишь опасность? (Ja) → 3) Что делаешь? (Ja). Пропустил хоть 1 галочку — весь билет не засчитан.',
+                    'Часта помилка: обрати лише головну дію («знижую швидкість») і не відмітити «звертаю увагу на знак» та «звертаю увагу на оленя/патруль». У Данії 3 з 4 (і навіть 4 з 4) рядків спокійно бувають Ja! Кожен рядок перевіряє свій рівень: 1) Бачиш знак? (Ja) → 2) Бачиш небезпеку? (Ja) → 3) Що робиш? (Ja). Пропустив хоча б 1 галочку — увесь білет не зараховано.'
+                  )}
+                </p>
+              </section>
+
               {/* 4-step Cockpit Scan */}
               <section className="rounded-2xl border border-indigo-200/80 bg-indigo-50/50 p-4 dark:border-indigo-900/50 dark:bg-indigo-950/20">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-indigo-800 dark:text-indigo-300">
