@@ -66,10 +66,12 @@ export const DanishRoadSignSVG: React.FC<DanishRoadSignSVGProps> = ({
   const renderSignBody = () => {
     switch (code) {
       // --- A: Warning Triangles ---
-      case 'A11': // Farligt vejkryds (højrevigepligt)
+      case 'A11': // Farligt vejkryds (sidevej har ubetinget vigepligt)
         return (
           <WarningTriangle>
-            <path d="M 60 44 L 60 88 M 43 67 L 77 67" stroke={DARK} strokeWidth="7" strokeLinecap="round" />
+            <path d="M 60 44 L 54 55 L 66 55 Z" fill={DARK} />
+            <line x1="60" y1="53" x2="60" y2="90" stroke={DARK} strokeWidth="6.5" strokeLinecap="round" />
+            <line x1="46" y1="73" x2="74" y2="73" stroke={DARK} strokeWidth="4.2" strokeLinecap="round" />
           </WarningTriangle>
         );
       case 'A19': // Lyssignal
@@ -147,14 +149,6 @@ export const DanishRoadSignSVG: React.FC<DanishRoadSignSVGProps> = ({
             <path d="M 64 42 L 77 48 L 67 59 Z" fill={DARK} />
           </WarningTriangle>
         );
-      case 'A13': // Farligt vejkryds (sidevej har ubetinget vigepligt)
-        return (
-          <WarningTriangle>
-            <path d="M 60 44 L 54 55 L 66 55 Z" fill={DARK} />
-            <line x1="60" y1="53" x2="60" y2="90" stroke={DARK} strokeWidth="6.5" strokeLinecap="round" />
-            <line x1="46" y1="73" x2="74" y2="73" stroke={DARK} strokeWidth="4.2" strokeLinecap="round" />
-          </WarningTriangle>
-        );
       case 'A26': // Dyrevildt / Råvildt
         return (
           <WarningTriangle>
@@ -179,7 +173,7 @@ export const DanishRoadSignSVG: React.FC<DanishRoadSignSVGProps> = ({
             <path d="M 72 48 L 72 64 L 66 76 L 66 90" fill="none" stroke={DARK} strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
           </WarningTriangle>
         );
-      case 'A73': // Vejarbejde (Danish yellow warning background)
+      case 'A39': // Vejarbejde (Danish yellow warning background)
         return (
           <WarningTriangle bg={YELLOW}>
             <circle cx="63" cy="53" r="4.5" fill={DARK} />
@@ -294,14 +288,14 @@ export const DanishRoadSignSVG: React.FC<DanishRoadSignSVGProps> = ({
         );
 
       // --- C: Prohibition ---
-      case 'C11': // Indkørsel forbudt
+      case 'C19': // Indkørsel forbudt
         return (
           <g>
             <circle cx="60" cy="60" r="52" fill={RED} />
             <rect x="20" y="51" width="80" height="18" rx="2" fill="#FFFFFF" />
           </g>
         );
-      case 'C19': // Kørsel i begge retninger forbudt
+      case 'C21': // Kørsel i begge retninger forbudt
         return <ProhibitionCircle />;
       case 'C51': // Overhaling forbudt
         return (
@@ -318,7 +312,7 @@ export const DanishRoadSignSVG: React.FC<DanishRoadSignSVGProps> = ({
             <circle cx="86" cy="70" r="4" fill={DARK} />
           </ProhibitionCircle>
         );
-      case 'C52': // Overhaling forbudt ophører
+      case 'C53': // Overhaling forbudt ophører
         return (
           <g>
             <circle cx="60" cy="60" r="52" fill="#FFFFFF" stroke={DARK} strokeWidth="4" />
@@ -511,7 +505,7 @@ export const DanishRoadSignSVG: React.FC<DanishRoadSignSVGProps> = ({
             <circle cx="81" cy="67" r="4.5" fill={BLUE} />
           </g>
         );
-      case 'E49': // Cykelgade
+      case 'E47': // Cykelgade
         return (
           <g>
             <rect x="12" y="12" width="96" height="96" rx="8" fill={BLUE} />

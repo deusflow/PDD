@@ -112,15 +112,15 @@ export const MODULES_DATA: ModuleInfo[] = [
         pointsRu: [
           'Подголовник (nakkestøtte) настраивается по высоте так, чтобы его верхний край был вровень с макушкой головы (защита шеи при ударе сзади).',
           'Водительское кресло (слева) и спинка настроены так, чтобы при выжатом до упора сцеплении (а на автомате — педали тормоза) колено оставалось чуть согнутым, а запястья доставали до верха руля.',
-          'В Дании обязателен знак аварийной остановки (advarselstrekant); жилет, аптечка и буксировочный крюк настоятельно рекомендуются. Водитель всегда имеет при себе права.',
+          'В Дании возить знак аварийной остановки (advarselstrekant) в машине закон не обязывает, но при поломке в опасном месте его ОБЯЗАТЕЛЬНО нужно выставить (поэтому его, жилет и аптечку настоятельно рекомендуют возить с собой). Водитель всегда имеет при себе права.',
         ],
         pointsDa: [
           'Nakkestøtten indstilles i højden, så overkanten flugter med toppen af hovedet (beskyttelse af nakken ved påkørsel bagfra).',
           'Førersædet (til venstre) og ryglænet indstilles, så knæet forbliver let bøjet ved fuldt nedtrådt kobling (på automatgear: bremsepedalen), og håndleddene når toppen af rattet.',
-          'I Danmark er advarselstrekant lovpligtig i bilen; sikkerhedsvest, førstehjælpskasse og slæbetov anbefales stærkt. Føreren skal altid medbringe kørekort.',
+          'I Danmark er det ikke lovpligtigt at medbringe advarselstrekant, men det er lovpligtigt at opstille den ved havari (derfor anbefales den sammen med vest og førstehjælpskasse). Føreren skal altid medbringe kørekort.',
         ],
-        trapRu: 'В Дании огнетушитель и аптечка в личной легковой машине НЕ обязательны по закону (в отличие от ряда других стран), а вот аварийный треугольник — строго обязателен!',
-        trapDa: 'I Danmark er brandslukker og førstehjælpskasse IKKE lovpligtige i en privat personbil (i modsætning til visse andre lande), men advarselstrekant er strengt lovpligtig!',
+        trapRu: 'В Дании огнетушитель, аптечка и даже аварийный треугольник НЕ обязательны к перевозке в личной легковой машине, НО если вы сломались в опасном месте, выставить треугольник строго обязательно по закону!',
+        trapDa: 'I Danmark er hverken brandslukker, førstehjælpskasse eller advarselstrekant lovpligtige at medbringe i en privat bil — MEN ved havari til fare eller ulempe er det strengt lovpligtigt at opstille en advarselstrekant!',
         attentionStepsRu: [
           'Отрегулируйте кресло: при выжатом сцеплении колено чуть согнуто',
           'Выставьте верх подголовника вровень с макушкой головы',
@@ -794,12 +794,12 @@ export const MODULES_DATA: ModuleInfo[] = [
         whyDa: 'I Danmark findes der mange færdselstavler, men form og farve afslører straks betydningen af ethvert skilt: rød trekant advarer, rød cirkel forbyder, og blå cirkel påbyder.',
         pointsRu: [
           'A (красный треугольник) = предупреждение (ставятся за 150–250 м на трассе); B = знаки приоритета (треугольник B11 остриём вниз уникален, чтобы узнавать даже в снегу!).',
-          'C (круг с красной каймой) = ЗАПРЕТ (скорость C55, обгон C51, въезд C19, остановка C61/C62) — одиночные знаки C51/C55 обычно отменяются на следующем перекрёстке!',
+          'C (круг с красной каймой) = ЗАПРЕТ (скорость C55, обгон C51, въезд C19, остановка C61/C62) — внимание: C51 и C55 НЕ отменяются на перекрёстке, они действуют до знака отмены (C53/C56/C59) или смены зоны!',
           'D (синий КРУГ) = строгое ПРЕДПИСАНИЕ («ехать только туда», напр. D11, D15 объезд островка). E (синий КВАДРАТ) = информация или Зона (E19 односторонняя, E55 город, E68 зона).',
         ],
         pointsDa: [
           'A (rød trekant) = advarselstavler (opsættes typisk 150–250 m før faren på landevej); B = vigepligtstavler (trekant B11 med spidsen nedad har unik form, så den genkendes selv i sne!).',
-          'C (rund tavle med rød kant) = FORBUD (hastighed C55, overhaling C51, indkørsel C19, standsning/parkering C61/C62) — enkeltstående C51/C55-tavler ophæves normalt ved næste vejkryds!',
+          'C (rund tavle med rød kant) = FORBUD (hastighed C55, overhaling C51, indkørsel C19, standsning/parkering C61/C62) — bemærk: C51 og C55 ophæves IKKE ved et vejkryds, men gælder til ophørstavle (C53/C56/C59) eller ny zone!',
           'D (blå CIRKEL) = strengt PÅBUD («du skal køre den vej», fx D11 og D15 påbudt passage). E (blåt KVADRAT) = oplysning eller zone (E19 ensrettet, E55 tættere bebygget område, E68 zone).',
         ],
         trapRu: 'Главная ловушка знака C51 («Обгон запрещён»): он запрещает обгон 4-колёсных машин и тракторов, но ДВУХКОЛЁСНЫЕ велосипеды и мопеды-30 под C51 обгонять МОЖНО (если не пересекаете сплошную)!',
@@ -807,12 +807,12 @@ export const MODULES_DATA: ModuleInfo[] = [
         attentionStepsRu: [
           'Определите категорию по форме и цвету: красный треугольник (A — опасность) или красный круг (C — строгий запрет)',
           'Увидели перевёрнутый треугольник B11 (остриём вниз) или синий круг D — запомните: B = приоритет, D = строгое предписание «куда ехать»',
-          'Квадрат/прямоугольник (E) всегда информирует или вводит Зону/Город (E55); одиночные C51/C55 часто отменяются на ближайшем перекрёстке',
+          'Квадрат/прямоугольник (E) всегда информирует или вводит Зону/Город (E55); знаки C51 и C55 действуют и за перекрёстками до знака отмены C53/C56/C59',
         ],
         attentionStepsDa: [
           'Aflæs tavlens form og farve først: rød trekant (A = advarsel) eller rund tavle med rød kant (C = forbud)',
           'Genkend spids-ned-trekanten B11 (ubetinget vigepligt) og blå cirkel (D = påbud om kørselsretning eller vognbane)',
-          'Blå firkanter (E) giver oplysning eller markerer byzone/zoner (E55); enkeltstående C51/C55-tavler ophæves normalt ved næste kryds',
+          'Blå firkanter (E) giver oplysning eller markerer byzone/zoner (E55); C51 og C55 gælder videre forbi kryds indtil ophørstavle C53/C56/C59',
         ],
         comparePair: {
           headingRu: 'Не путай! Красный круг C (Запрет) vs Синий круг D (Предписание)',
@@ -1589,12 +1589,12 @@ export const MODULES_DATA: ModuleInfo[] = [
         whyDa: 'To næsten ens knallerter følger i Danmark helt forskellige regler: Knallert 30 kører på cykelstien, mens Knallert 45 (med nummerplade) skal køre ude på selve kørebanen sammen med bilerne.',
         pointsRu: [
           'Knallert 30 и электровелосипеды едут по cykelsti — при правом и левом повороте вы обязаны пропускать их так же, как велосипедистов!',
-          'Knallert 45 (имеет номерной знак сзади) и тракторы движутся ПО ПРОЕЗЖЕЙ ЧАСТИ (по велодорожке им ехать запрещено) — относитесь к ним как к полноценному транспорту, не сигнальте.',
+          'Knallert 45 (имеет БЕЛЫЙ номерной знак сзади) и тракторы движутся ПО ПРОЕЗЖЕЙ ЧАСТИ (по велодорожке им ехать запрещено) — относитесь к ним как к полноценному транспорту, не сигнальте.',
           'На велосипедной улице (Cykelgade) велосипедисты имеют особый приоритет, а рекомендованная скорость для авто обычно ~30 км/ч.',
         ],
         pointsDa: [
           'Lille knallert (knallert 30) og elcykler kører på cykelstien — ved højre- og venstresving skal du holde tilbage for dem på samme måde som for cyklister!',
-          'Stor knallert (knallert 45, med nummerplade bagpå) og traktorer kører PÅ KØREBANEN (de må ikke køre på cykelstien) — behandl dem som almindelig trafik og brug ikke horn.',
+          'Stor knallert (knallert 45, med hvid nummerplade bagpå) og traktorer kører PÅ KØREBANEN (de må ikke køre på cykelstien) — behandl dem som almindelig trafik og brug ikke horn.',
           'På en cykelgade har cyklister særlig prioritet, og den anbefalede hastighed for biler er normalt ca. 30 km/t.',
         ],
         trapRu: 'Когда вы обгоняете велосипедиста или мопед-30 за городом, оставляйте минимум 1,5 метра бокового интервала; грузовые электровелосипеды (ladcykel) двигаются шире и тяжелее маневрируют.',
@@ -1616,12 +1616,12 @@ export const MODULES_DATA: ModuleInfo[] = [
           },
         },
         attentionStepsRu: [
-          'Посмотрите на расположение и номерной знак: без номера на велодорожке = Knallert 30 / электровелосипед; с номерным знаком сзади на дороге = Knallert 45',
+          'Посмотрите на расположение и цвет номера: жёлтый номер на велодорожке = Knallert 30; белый номер сзади на дороге = Knallert 45',
           'При повороте направо или налево через велодорожку пропускайте Knallert 30 и электросамокаты так же, как обычных велосипедистов',
           'На загородной дороге при обгоне велосипедиста или грузового вело (Ladcykel) оставляйте минимум 1,5 м интервала и не сигнальте',
         ],
         attentionStepsDa: [
-          'Kig efter nummerplade og placering: lille knallert 30 (uden bagplade) og elcykel kører på cykelstien; stor knallert 45 (med plade) kører på kørebanen',
+          'Kig efter nummerplade og placering: lille knallert 30 (gul nummerplade) og elcykel kører på cykelstien; stor knallert 45 (hvid nummerplade) kører på kørebanen',
           'Ved sving hen over cykelsti skal du holde tilbage for både cykler, små knallerter (30) og lovlige el-løbehjul',
           'Ved overhaling af cyklister eller brede ladcykler på landevej holdes mindst 1,5 meters sideafstand uden brug af horn',
         ],
@@ -1767,8 +1767,8 @@ export const MODULES_DATA: ModuleInfo[] = [
           'Grøn motorvej (E42): højst 130 km/t (på strækninger med tæt trafik ofte skiltet til 110 km/t).',
           'Personbil med almindelig trailer: 50 km/t i byzone og 80 km/t på landevej og motorvej.',
         ],
-        exceptionsRu: 'С официальным датским сертификатом Tempo 100 разрешено ехать с прицепом до 100 км/ч на автомагистрали и motortrafikvej (но не на обычной landevej!).',
-        exceptionsDa: 'Med officiel dansk Tempo 100-godkendelse må du køre med trailer op til 100 km/t på motorvej og motortrafikvej (men ikke på almindelig landevej!).',
+        exceptionsRu: 'С официальным датским сертификатом Tempo 100 разрешено ехать с прицепом до 100 км/ч ТОЛЬКО на автомагистрали (motorvej) — на motortrafikvej (E43) и обычной landevej остаётся макс. 80 км/ч!',
+        exceptionsDa: 'Med officiel dansk Tempo 100-godkendelse må du køre med trailer op til 100 km/t — men KUN på motorvej (på motortrafikvej E43 og almindelig landevej er grænsen stadig højst 80 km/t!).',
         trapRu: 'Ловушка №1: синий знак E43 (Motortrafikvej) — выглядит как трасса без перекрёстков и светофоров, но лимит там по умолчанию всего 80 км/ч, а не 110/130!',
         trapDa: 'Fælde nr. 1: det blå skilt E43 (Motortrafikvej) ligner en motorvej uden lyskryds, men standardgrænsen er kun 80 km/t — ikke 110 eller 130!',
         attentionStepsRu: [
@@ -2183,14 +2183,14 @@ export const MODULES_DATA: ModuleInfo[] = [
           left: {
             labelRu: 'Standsning (Остановка)',
             labelDa: 'Standsning (≤ 3 min)',
-            summaryRu: 'До 3 минут (или погрузка/высадка). Разрешена под знаком C62, перед воротами и в зоне 12 м у автобуса.',
-            summaryDa: 'Op til 3 min (eller af-/påstigning). Tilladt ved C62, indkørsel og busstop.',
+            summaryRu: 'До 3 минут (или погрузка/высадка). Разрешена под знаком C62 и перед воротами, но ЗАПРЕЩЕНА в зоне 12 м у автобусной остановки!',
+            summaryDa: 'Op til 3 min (eller af-/påstigning). Tilladt ved C62 og indkørsel, men FORBUDT inden for 12 m ved busstoppested!',
           },
           right: {
             labelRu: 'Parkering (Стоянка)',
             labelDa: 'Parkering (> 3 min)',
             summaryRu: 'Свыше 3 мин — даже если вы сидите в заведённой машине! Запрещена под C62, у ворот и в 12 м у остановки.',
-            summaryDa: 'Over 3 min – selv med tændt motor og fører i bilen! Forbudt ved C62/indkørsel.',
+            summaryDa: 'Over 3 min – selv med tændt motor og fører i bilen! Forbudt ved C62/indkørsel og busstop.',
           },
         },
         visual: {
@@ -2217,8 +2217,8 @@ export const MODULES_DATA: ModuleInfo[] = [
           'Mellem din parkerede bil og en fuldt optrukket spærrelinje skal der være mindst 3 meters fri bredde.',
           'På en invalideplads eller ved en ladestander (elbil) er selv kortvarig standsning/venten forbudt, hvis du ikke har tilladelse eller ikke lader en elbil.',
         ],
-        trapRu: 'Две ловушки: 1) У остановки автобуса (12 м) ЗАПРЕЩЕНА только парковка (>3 мин) — быстро высадить пассажира (standsning), не мешая автобусу, МОЖНО! 2) 5 м запрета действуют ДО перехода/велодорожки, а сразу ПОСЛЕ него парковаться можно.',
-        trapDa: 'To fælder: 1) Ved busstoppested (12 m) er kun parkering (>3 min) FORBUDT — kort standsning for at sætte en passager af uden at genere bussen er TILLADT! 2) 5 m-forbuddet gælder FØR fodgængerfeltet/cykelstien, mens du må parkere lige EFTER.',
+        trapRu: 'Две ловушки: 1) У остановки автобуса (12 м в обе стороны) по § 29, ч. 2 ЗАПРЕЩЕНЫ И остановка (standsning), И стоянка (parkering) — даже на 30 секунд без автобуса! 2) 5 м запрета действуют ДО перехода/велодорожки, а сразу ПОСЛЕ него парковаться можно.',
+        trapDa: 'To fælder: 1) Ved busstoppested (12 m på hver side) er BÅDE standsning og parkering FORBUDT efter § 29, stk. 2 — også kort af-/påstigning selvom der ikke kommer en bus! 2) 5 m-forbuddet gælder FØR fodgængerfeltet/cykelstien, mens du må parkere lige EFTER.',
         attentionStepsRu: [
           'Оцените направление улицы: если улица двухсторонняя, паркуйтесь ТОЛЬКО справа по ходу (слева «против шерсти» можно только на односторонней E19!)',
           'Мысленно отмерьте ширину от левого борта до сплошной осевой линии (Spærrelinje) — должно оставаться минимум 3 метра проезда',
@@ -2233,7 +2233,7 @@ export const MODULES_DATA: ModuleInfo[] = [
           kind: 'pov',
           presetId: 'pov_parking_bus_driveway',
           imageSrc: './images/rules/parking-bus-curb.jpg',
-          maneuverBadge: 'Вид водителя: 12 м у остановки автобуса (остановка OK, стоянка нельзя) и выезд со двора',
+          maneuverBadge: 'Вид водителя: 12 м у остановки автобуса (остановка и стоянка запрещены) и выезд со двора',
         },
       },
       {
@@ -2386,14 +2386,14 @@ export const MODULES_DATA: ModuleInfo[] = [
           'Время включения фар (Lygtetændingstid): действует от ЗАКАТА до РАССВЕТА (fra solnedgang til solopgang — НЕ по фиксированным часам!), а также в туман, дождь и плохую видимость. Одних дневных огней (kørelys) недостаточно — включайте ближний/дальний свет, чтобы горели задние габариты!',
           'Переключение с дальнего на ближний: за 200–300 м до встречной машины и за 100–150 м при приближении сзади.',
           'Задняя противотуманка (Tågebaglygte) — только в сильный туман, ливень или снегопад; выключайте, как только сзади появилась машина.',
-          'Сниженное сцепление и адаптация скорости (§ 41): на заснеженной/скользкой загородной дороге (nedsat vejgreb), особенно перед опасным перекрёстком (A13 — не путать с ж/д переездом!), даже 60 км/ч может быть СЛИШКОМ быстро — снижайте скорость значительно ниже лимита!',
+          'Сниженное сцепление и адаптация скорости (§ 41): на заснеженной/скользкой загородной дороге (nedsat vejgreb), особенно перед опасным перекрёстком (A11 — не путать с ж/д переездом!), даже 60 км/ч может быть СЛИШКОМ быстро — снижайте скорость значительно ниже лимита!',
           'Аквапланирование: плавно отпустите газ (на механике выжмите сцепление, на автомате просто уберите ногу с газа, НЕ переключаясь в N!) и держите руль прямо — не тормозите резко! Мосты и лес замерзают первыми («чёрный лёд» при 0…+2 °C).',
         ],
         pointsDa: [
           'Lygtetændingstid: gælder fra SOLNEDGANG til SOLOPGANG (ikke efter faste klokkeslæt!) samt i tåge, kraftig regn og nedsat sigtbarhed. Her er kørelys ikke nok — tænd nærlys eller fjernlys, så baglygterne også lyser!',
           'Blænd ned fra fjernlys til nærlys: 200–300 m før modkørende biler og 100–150 m bag forankørende biler.',
           'Tågebaglygte må kun bruges i tæt tåge, kraftig regn eller snefald; sluk den, så snart en bil nærmer sig bagfra.',
-          'Nedsat vejgreb og tilpasset hastighed (§ 41): på sne- eller isglat landevej — især før et farligt vejkryds (tavle A13, forveksl ikke med jernbaneoverkørsel!) — kan selv 60 km/t være ALT FOR HURTIGT; sænk farten væsentligt efter forholdene!',
+          'Nedsat vejgreb og tilpasset hastighed (§ 41): på sne- eller isglat landevej — især før et farligt vejkryds (tavle A11, forveksl ikke med jernbaneoverkørsel!) — kan selv 60 km/t være ALT FOR HURTIGT; sænk farten væsentligt efter forholdene!',
           'Akvaplaning: slip speederen blødt (ved manuelt gear trædes koblingen ned; på automatgear løfter du blot foden fra speederen uden at skifte til N!) og hold rattet lige — brems ikke hårdt! Broer og skovstrækninger fryser først («sort is» ved 0…+2 °C).',
         ],
         trapRu: 'Частая ошибка новых авто: ездить вечером на режиме «Auto» / kørelys, когда сзади фонари не горят. В сумерки и дождь всегда переводите свет на принудительный ближний!',

@@ -198,14 +198,14 @@ const DECODER_PHRASES: DecoderPhrase[] = [
   },
   {
     id: 'dec_a13_a26_snow',
-    da: 'Nedsat vejgreb ved tavle A13 (farligt vejkryds) og A26 (råvildt): nedsæt farten væsentligt.',
+    da: 'Nedsat vejgreb ved tavle A11 (farligt vejkryds) og A26 (råvildt): nedsæt farten væsentligt.',
     verdict: 'key',
-    ruTitle: 'Снег (nedsat vejgreb) + A13 + A26 Råvildt → снижай скорость ниже 60–70!',
-    ukTitle: 'Сніг (nedsat vejgreb) + A13 + A26 Råvildt → знижуй швидкість нижче 60–70!',
+    ruTitle: 'Снег (nedsat vejgreb) + A11 + A26 Råvildt → снижай скорость ниже 60–70!',
+    ukTitle: 'Сніг (nedsat vejgreb) + A11 + A26 Råvildt → знижуй швидкість нижче 60–70!',
     ruExplain:
-      'Если на фото снег/лёд или знак A26 (олени у дороги), варианты «60 km/t достаточно» или «еду с прежней скоростью 70» — ❌ ОШИБКА. А треугольник A13 (толстая стрела + тонкий крест) — это «Farligt vejkryds», НЕ ж/д переезд (jernbaneoverkørsel)!',
+      'Если на фото снег/лёд или знак A26 (олени у дороги), варианты «60 km/t достаточно» или «еду с прежней скоростью 70» — ❌ ОШИБКА. А треугольник A11 (толстая стрела + тонкий крест) — это «Farligt vejkryds», НЕ ж/д переезд (jernbaneoverkørsel)!',
     ukExplain:
-      'Якщо на фото сніг/лід або знак A26 (олені біля дороги), варіанти «60 km/t достатньо» або «їду з тією ж швидкістю 70» — ❌ ПОМИЛКА. А трикутник A13 (товста стріла + тонкий хрест) — це «Farligt vejkryds», НЕ залізничний переїзд (jernbaneoverkørsel)!',
+      'Якщо на фото сніг/лід або знак A26 (олені біля дороги), варіанти «60 km/t достатньо» або «їду з тією ж швидкістю 70» — ❌ ПОМИЛКА. А трикутник A11 (товста стріла + тонкий хрест) — це «Farligt vejkryds», НЕ залізничний переїзд (jernbaneoverkørsel)!',
   },
 ];
 
@@ -434,21 +434,21 @@ export const TeoriDecoderModal: React.FC<TeoriDecoderModalProps> = ({
     {
       num: '9',
       title: pick(
-        'Снег (nedsat vejgreb) + знак A13 «Опасный перекрёсток» + 60 km/t',
-        'Сніг (nedsat vejgreb) + знак A13 «Небезпечне перехрестя» + 60 km/t'
+        'Снег (nedsat vejgreb) + знак A11 «Опасный перекрёсток» + 60 km/t',
+        'Сніг (nedsat vejgreb) + знак A11 «Небезпечне перехрестя» + 60 km/t'
       ),
-      badge: 'A13 + Зима',
+      badge: 'A11 + Зима',
       rows: [
         { ok: true, text: 'Nedsat vejgreb → ✅ Снег/каша на асфальте = резко сниженное сцепление.' },
         { ok: false, text: 'En tilpas hastighed her vil være 60 km/t → ❌ ЛОВУШКА! На снегу перед опасным перекрёстком 60 км/ч — слишком быстро!' },
-        { ok: true, text: 'Farligt vejkryds → ✅ Знак A13 (толстая стрела + тонкая поперечина) = перекрёсток, где вы на главной.' },
-        { ok: false, text: 'Jernbaneoverkørsel længere fremme → ❌ ЛОВУШКА! Ж/д переезд обозначают заборчиком A72 или паровозом A73, не A13.' },
+        { ok: true, text: 'Farligt vejkryds → ✅ Знак A11 (толстая стрела + тонкая поперечина) = перекрёсток, где вы на главной.' },
+        { ok: false, text: 'Jernbaneoverkørsel længere fremme → ❌ ЛОВУШКА! Ж/д переезд обозначают паровозом A72 или заборчиком A73, не A11.' },
       ],
       rowsUk: [
         { ok: true, text: 'Nedsat vejgreb → ✅ Сніг/каша на асфальті = різко знижене зчеплення.' },
         { ok: false, text: 'En tilpas hastighed her vil være 60 km/t → ❌ ПАСТКА! На снігу перед небезпечним перехрестям 60 км/год — занадто швидко!' },
-        { ok: true, text: 'Farligt vejkryds → ✅ Знак A13 (товста стріла + тонка поперечина) = перехрестя, де ви на головній.' },
-        { ok: false, text: 'Jernbaneoverkørsel længere fremme → ❌ ПАСТКА! Залізничний переїзд позначають парканом A72 або паровозом A73, не A13.' },
+        { ok: true, text: 'Farligt vejkryds → ✅ Знак A11 (товста стріла + тонка поперечина) = перехрестя, де ви на головній.' },
+        { ok: false, text: 'Jernbaneoverkørsel længere fremme → ❌ ПАСТКА! Залізничний переїзд позначають паровозом A72 або парканом A73, не A11.' },
       ],
     },
     {
@@ -834,8 +834,8 @@ export const TeoriDecoderModal: React.FC<TeoriDecoderModalProps> = ({
                     launchSet(
                       pick('10 ловушек Drive4you', '10 пасток Drive4you'),
                       pick(
-                        'Все разобранные скрины Drive4you: алкоголь, владелец, светофор, B15, обочина, nødtelefon, skolepatrulje, spærrelinje, снег+A13 и A26 олени',
-                        'Усі розібрані скріни Drive4you: алкоголь, власник, світлофор, B15, узбіччя, nødtelefon, skolepatrulje, spærrelinje, сніг+A13 та A26 олені'
+                        'Все разобранные скрины Drive4you: алкоголь, владелец, светофор, B15, обочина, nødtelefon, skolepatrulje, spærrelinje, снег+A11 и A26 олени',
+                        'Усі розібрані скріни Drive4you: алкоголь, власник, світлофор, B15, узбіччя, nødtelefon, skolepatrulje, spærrelinje, сніг+A11 та A26 олені'
                       ),
                       TEN_TRAPS_IDS
                     )
