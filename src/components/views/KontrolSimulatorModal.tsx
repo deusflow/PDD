@@ -14,6 +14,7 @@ import { useUiLang } from '../../i18n/UiLangContext';
 import { LanguageMode, TechnicalTabId } from '../../types';
 import { extractOrdnetLookupWords, getOrdnetUrl } from '../../utils/ordnet';
 import { SpeakButton } from '../common/SpeakButton';
+import { TheoryBilingual } from '../common/TheoryBilingual';
 import { CarTechnicalSVG } from '../visuals/CarTechnicalSVG';
 
 interface KontrolSimulatorModalProps {
@@ -501,27 +502,17 @@ export const KontrolSimulatorModal: React.FC<KontrolSimulatorModalProps> = ({
               <div className="flex items-start justify-between gap-3">
                 <div className="space-y-1">
                   <div className="text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">
-                    {pick('Инспектор спрашивает (Sagkyndig)', 'Інспектор запитує (Sagkyndig)')}
+                    {languageMode === 'da_only'
+                      ? 'Prøvesagkyndig spørger'
+                      : pick('Инспектор спрашивает (Sagkyndig)', 'Інспектор запитує (Sagkyndig)')}
                   </div>
-                  {languageMode !== 'da_only' && (
-                    <p className="text-sm font-bold text-zinc-900 dark:text-zinc-50">
-                      {q.promptRu}
-                    </p>
-                  )}
-                  <div
-                    className={
-                      languageMode === 'da_only'
-                        ? 'text-sm font-bold text-zinc-900 dark:text-zinc-50'
-                        : 'flex items-start gap-1.5 text-xs font-medium text-teal-950/90 dark:text-teal-200/90'
-                    }
-                  >
-                    {languageMode !== 'da_only' && (
-                      <span className="mt-0.5 inline-flex shrink-0 items-center rounded bg-teal-100 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-teal-800 dark:bg-teal-950 dark:text-teal-300">
-                        DA
-                      </span>
-                    )}
-                    <span>«{q.promptDa}»</span>
-                  </div>
+                  <TheoryBilingual
+                    ru={q.promptRu}
+                    da={`«${q.promptDa}»`}
+                    mode={languageMode}
+                    compact
+                    ruClassName="text-sm font-bold text-zinc-900 dark:text-zinc-50"
+                  />
                   <div className="flex flex-wrap items-center gap-1.5 pt-1">
                     {extractOrdnetLookupWords(q.promptDa, 3).map((word) => (
                       <a
@@ -608,19 +599,19 @@ export const KontrolSimulatorModal: React.FC<KontrolSimulatorModalProps> = ({
                             )}
                           </span>
                           <div className="space-y-1">
-                            {languageMode !== 'da_only' && (
+                            {(languageMode === 'both' || (isAnswered && languageMode === 'spoiler')) && (
                               <div className="text-xs font-semibold leading-snug text-zinc-900 dark:text-zinc-100">
                                 {opt.ru}
                               </div>
                             )}
                             <div
                               className={
-                                languageMode === 'da_only'
-                                  ? 'text-xs font-semibold text-zinc-900 dark:text-zinc-100'
-                                  : 'flex items-start gap-1.5 text-[11px] leading-snug text-teal-950/85 dark:text-teal-200/90'
+                                languageMode === 'both' || (isAnswered && languageMode === 'spoiler')
+                                  ? 'flex items-start gap-1.5 text-[11px] leading-snug text-teal-950/85 dark:text-teal-200/90'
+                                  : 'text-xs font-semibold leading-snug text-zinc-900 dark:text-zinc-100'
                               }
                             >
-                              {languageMode !== 'da_only' && (
+                              {(languageMode === 'both' || (isAnswered && languageMode === 'spoiler')) && (
                                 <span className="mt-0.5 inline-flex shrink-0 items-center rounded bg-teal-100 px-1 py-0.5 text-[9px] font-bold tracking-wide text-teal-800 dark:bg-teal-950 dark:text-teal-300">
                                   DA
                                 </span>
@@ -651,10 +642,13 @@ export const KontrolSimulatorModal: React.FC<KontrolSimulatorModalProps> = ({
                       </span>
                       <SpeakButton id={`kontrol_norm_${q.id}`} text={q.normDa} />
                     </div>
-                    {languageMode !== 'da_only' && <p>{q.normRu}</p>}
-                    <p className={languageMode !== 'da_only' ? 'mt-1 text-[11px] opacity-85' : ''}>
-                      {q.normDa}
-                    </p>
+                    <TheoryBilingual
+                      ru={q.normRu}
+                      da={q.normDa}
+                      mode={languageMode === 'da_only' ? 'both' : languageMode}
+                      compact
+                      ruClassName="text-xs leading-relaxed"
+                    />
                   </div>
                 )}
               </div>

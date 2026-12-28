@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   BookOpen,
   Compass,
   FileCheck2,
+  Gauge,
   HardDriveDownload,
   HelpCircle,
   Languages,
@@ -11,6 +12,7 @@ import {
   Search,
   Sun,
 } from 'lucide-react';
+import { danishSpeech, SpeechSpeed } from '../../services/speech';
 import { ActiveTab, LanguageMode, ThemeMode, UiLanguage } from '../../types';
 
 interface HeaderProps {
@@ -45,6 +47,11 @@ export const Header: React.FC<HeaderProps> = ({
   const isUk = uiLang === 'uk';
   const isCourseFocus = activeTab === 'course';
   const showBackToMenu = activeTab !== 'dashboard' || inActiveSession;
+  const [speechSpeed, setSpeechSpeed] = useState<SpeechSpeed>(() => danishSpeech.getSpeed());
+
+  useEffect(() => {
+    return danishSpeech.subscribeSpeed(setSpeechSpeed);
+  }, []);
 
   const tabs: Array<{ id: ActiveTab; label: string; shortLabel: string; icon: React.ReactNode }> = [
     {
@@ -152,6 +159,30 @@ export const Header: React.FC<HeaderProps> = ({
             >
               <span>🇺🇦</span>
               <span>УКР</span>
+            </button>
+
+            {/* Danish TTS Speed Toggle (1x / 0.8x slow learner mode) */}
+            <button
+              type="button"
+              onClick={() => danishSpeech.toggleSpeed()}
+              aria-pressed={speechSpeed === 0.8}
+              title={
+                speechSpeed === 0.8
+                  ? isUk
+                    ? 'Повільна данська озвучка 0.8× для розбору слів (натисніть для звичайної 1×)'
+                    : 'Медленная датская озвучка 0.8× для разбора слов (нажмите для обычной 1×)'
+                  : isUk
+                    ? 'Швидкість данської озвучки 1× (натисніть для повільної 0.8×)'
+                    : 'Скорость датской озвучки 1× (нажмите для медленной 0.8×)'
+              }
+              className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-xl border px-2 text-[11px] font-bold tabular-nums transition-all ${
+                speechSpeed === 0.8
+                  ? 'border-teal-500 bg-teal-50 text-teal-800 shadow-sm dark:border-teal-400 dark:bg-teal-950/70 dark:text-teal-200'
+                  : 'border-zinc-200/80 bg-white text-zinc-600 hover:border-teal-300 hover:text-teal-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-teal-700 dark:hover:text-teal-300'
+              }`}
+            >
+              <Gauge className="h-3.5 w-3.5" />
+              <span>{speechSpeed === 0.8 ? '0.8×' : '1×'}</span>
             </button>
 
             {/* Language Switcher */}

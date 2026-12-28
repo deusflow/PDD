@@ -616,6 +616,7 @@ export const App: React.FC = () => {
                 onOpenSignsAndKontrol={handleOpenSignsAndKontrol}
                 onOpenDictionary={handleOpenDictionary}
                 onOpenLessonsReference={handleOpenLessonsList}
+                onOpenModule={handleContinueToNextModule}
               />
             )}
 
@@ -694,6 +695,7 @@ export const App: React.FC = () => {
                 languageMode={appState.languageMode}
                 initialCategory={dictionaryCategory}
                 onCategoryChange={setDictionaryCategory}
+                onOpenModule={handleContinueToNextModule}
                 onRecordEntryReview={(entryId, passed) => {
                   handleRecordResult(entryId, passed);
                 }}

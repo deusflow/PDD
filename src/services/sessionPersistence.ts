@@ -59,7 +59,12 @@ export interface PersistedQuizDraft {
   currentIndex: number;
   answers: Record<string, boolean | undefined>;
   isSubmitted: boolean;
-  history: Array<{ questionId: string; passed: boolean; wasRetry: boolean }>;
+  history: Array<{
+    questionId: string;
+    passed: boolean;
+    wasRetry: boolean;
+    subAnswers?: Record<string, boolean>;
+  }>;
   finished: boolean;
   savedAt: number;
 }
@@ -363,15 +368,28 @@ export function loadQuizDraft(
   }
 
   if (!Array.isArray(obj.history)) return null;
-  const history: Array<{ questionId: string; passed: boolean; wasRetry: boolean }> = [];
+  const history: Array<{
+    questionId: string;
+    passed: boolean;
+    wasRetry: boolean;
+    subAnswers?: Record<string, boolean>;
+  }> = [];
   for (const h of obj.history) {
     if (!h || typeof h !== 'object' || typeof h.questionId !== 'string') {
       return null;
+    }
+    let subAnswers: Record<string, boolean> | undefined;
+    if (h.subAnswers && typeof h.subAnswers === 'object' && !Array.isArray(h.subAnswers)) {
+      subAnswers = {};
+      for (const [sk, sv] of Object.entries(h.subAnswers)) {
+        if (typeof sv === 'boolean') subAnswers[sk] = sv;
+      }
     }
     history.push({
       questionId: h.questionId,
       passed: Boolean(h.passed),
       wasRetry: Boolean(h.wasRetry),
+      ...(subAnswers ? { subAnswers } : {}),
     });
   }
 

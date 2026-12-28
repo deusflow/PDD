@@ -11,6 +11,7 @@ import {
   Play,
   RefreshCw,
   Signpost,
+  Sparkles,
   Wrench,
   Zap,
 } from 'lucide-react';
@@ -33,6 +34,9 @@ const KontrolSimulatorModal = lazy(() =>
 const QuickNumbersModal = lazy(() =>
   import('./QuickNumbersModal').then((m) => ({ default: m.QuickNumbersModal }))
 );
+const TeoriDecoderModal = lazy(() =>
+  import('./TeoriDecoderModal').then((m) => ({ default: m.TeoriDecoderModal }))
+);
 
 interface DashboardViewProps {
   appState: UserAppState;
@@ -43,6 +47,7 @@ interface DashboardViewProps {
   onOpenSignsAndKontrol: () => void;
   onOpenDictionary: () => void;
   onOpenLessonsReference: () => void;
+  onOpenModule?: (moduleId: number) => void;
 }
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
@@ -54,11 +59,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onOpenSignsAndKontrol,
   onOpenDictionary,
   onOpenLessonsReference,
+  onOpenModule,
 }) => {
   const { uiLang, pick, modules, questions, dictionary } = useUiLang();
   const [showStats, setShowStats] = useState(false);
   const [isNumbersOpen, setIsNumbersOpen] = useState(false);
   const [isKontrolOpen, setIsKontrolOpen] = useState(false);
+  const [isDecoderOpen, setIsDecoderOpen] = useState(false);
 
   const overview = getCourseOverview(appState, Date.now(), uiLang, modules);
   const dueReviewQuestions = getDueReviewQuestionsForPassedModules(appState);
@@ -373,7 +380,31 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </section>
 
       {/* Quick Exam Prep Tools Strip */}
-      <section className="grid gap-3 md:grid-cols-2">
+      <section className="grid gap-3 md:grid-cols-3">
+        <button
+          type="button"
+          onClick={() => setIsDecoderOpen(true)}
+          className="nordic-card group flex items-center justify-between gap-3 border-indigo-200/80 px-5 py-3.5 text-left transition-colors hover:border-indigo-400 hover:bg-indigo-50/40 dark:border-indigo-900/60 dark:hover:border-indigo-700 dark:hover:bg-indigo-950/25"
+        >
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
+              <Sparkles className="h-4 w-4" />
+            </div>
+            <div>
+              <div className="text-xs font-bold text-zinc-900 dark:text-zinc-100">
+                {pick('Дешифратор Drive4you & Selvstudie M1', 'Дешифратор Drive4you та Selvstudie M1')}
+              </div>
+              <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                {pick(
+                  'Цели 3.1, 3.2, 6.1, 6.2(1), разбор 10 ловушек и 32 прицельных билета',
+                  'Цілі 3.1, 3.2, 6.1, 6.2(1), розбір 10 пасток та 32 прицільних білети'
+                )}
+              </div>
+            </div>
+          </div>
+          <ArrowRight className="h-4 w-4 shrink-0 text-zinc-400 transition-transform group-hover:translate-x-0.5 group-hover:text-indigo-600 dark:group-hover:text-indigo-400" />
+        </button>
+
         <button
           type="button"
           onClick={() => setIsNumbersOpen(true)}
@@ -538,6 +569,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             isOpen={isKontrolOpen}
             languageMode={appState.languageMode}
             onClose={() => setIsKontrolOpen(false)}
+          />
+        )}
+        {isDecoderOpen && (
+          <TeoriDecoderModal
+            isOpen={isDecoderOpen}
+            languageMode={appState.languageMode}
+            onClose={() => setIsDecoderOpen(false)}
+            onStartQuiz={onStartCustomSession}
+            onOpenModule={onOpenModule}
           />
         )}
       </Suspense>

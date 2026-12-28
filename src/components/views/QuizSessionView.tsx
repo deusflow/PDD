@@ -5,6 +5,8 @@ import {
   ArrowRight,
   Award,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   RotateCcw,
   Scale,
   XCircle,
@@ -58,6 +60,7 @@ interface SessionHistoryItem {
   question: TeoriQuestion;
   passed: boolean;
   wasRetry: boolean;
+  subAnswers?: Record<string, boolean>;
 }
 
 interface ResolvedQuizInit {
@@ -107,7 +110,12 @@ function resolveInitialQuizState(
   for (const h of draft.history) {
     const q = bankById.get(h.questionId);
     if (q) {
-      restoredHistory.push({ question: q, passed: h.passed, wasRetry: h.wasRetry });
+      restoredHistory.push({
+        question: q,
+        passed: h.passed,
+        wasRetry: h.wasRetry,
+        subAnswers: h.subAnswers,
+      });
     }
   }
 
@@ -157,6 +165,56 @@ export const QuizSessionView: React.FC<QuizSessionViewProps> = ({
   );
   const [history, setHistory] = useState<SessionHistoryItem[]>(initialQuiz.history);
   const [finished, setFinished] = useState(initialQuiz.finished);
+  const [expandedSummaryId, setExpandedSummaryId] = useState<string | null>(null);
+  const [summaryFilter, setSummaryFilter] = useState<'all' | 'failed'>('all');
+
+  const renderVisualForQuestion = (targetQ: TeoriQuestion, showRevealed: boolean) => {
+    const { visual } = targetQ;
+    if (visual.type === 'sign' && visual.signCode) {
+      return (
+        <div className="flex flex-wrap items-center justify-center gap-6 rounded-xl border border-zinc-200 bg-zinc-50 py-6 dark:border-zinc-800 dark:bg-zinc-950/60">
+          <DanishRoadSignSVG code={visual.signCode} subPlaque={visual.subPlaque} size={136} />
+          {visual.signCode === 'E33' && <PSkiveSVG size={118} />}
+        </div>
+      );
+    }
+
+    if (visual.type === 'technical') {
+      return (
+        <div className="space-y-3">
+          {visual.imageSrc && visual.technicalTab !== 'motorrum' && (
+            <div className="overflow-hidden rounded-xl border border-zinc-200/80 bg-zinc-900 dark:border-zinc-800">
+              <img
+                src={visual.imageSrc}
+                alt={targetQ.situationRu}
+                loading="lazy"
+                className="aspect-[16/9] w-full object-cover object-center"
+              />
+            </div>
+          )}
+          <CarTechnicalSVG
+            key={targetQ.id}
+            initialTab={visual.technicalTab ?? 'motorrum'}
+            activeHotspot={visual.technicalHotspot}
+            languageMode={languageMode}
+            compact
+            lockedTab
+          />
+        </div>
+      );
+    }
+
+    return (
+      <TrafficSceneSVG
+        presetId={visual.presetId}
+        imageSrc={visual.imageSrc}
+        signCode={visual.signCode}
+        subPlaque={visual.subPlaque}
+        maneuverBadge={showRevealed ? visual.maneuverBadge : undefined}
+        hideHints={!showRevealed}
+      />
+    );
+  };
 
   useEffect(() => {
     if (!draftKey || queue.length === 0) return;
@@ -169,6 +227,7 @@ export const QuizSessionView: React.FC<QuizSessionViewProps> = ({
         questionId: h.question.id,
         passed: h.passed,
         wasRetry: h.wasRetry,
+        ...(h.subAnswers ? { subAnswers: h.subAnswers } : {}),
       })),
       finished,
       savedAt: Date.now(),
@@ -354,37 +413,167 @@ export const QuizSessionView: React.FC<QuizSessionViewProps> = ({
             </div>
 
             <div className="space-y-2.5 lg:col-span-7">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                {pick('Итоги по билетам', 'Підсумки за білетами')} ({firstPassAttempts.length})
-              </h3>
-              <div className="max-h-72 space-y-2 overflow-y-auto pr-1 lg:max-h-[420px]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                  {pick('Итоги по билетам (нажмите для разбора)', 'Підсумки за білетами (натисніть для розбору)')} ({firstPassAttempts.length})
+                </h3>
+                {failedInThisSession.length > 0 && failedInThisSession.length < firstPassAttempts.length && (
+                  <div className="inline-flex rounded-lg border border-zinc-200/80 bg-zinc-100/80 p-0.5 text-[11px] dark:border-zinc-800 dark:bg-zinc-900">
+                    <button
+                      type="button"
+                      onClick={() => setSummaryFilter('all')}
+                      className={`rounded-md px-2 py-0.5 font-semibold transition-all ${
+                        summaryFilter === 'all'
+                          ? 'bg-white text-zinc-900 shadow-sm dark:bg-zinc-800 dark:text-zinc-100'
+                          : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400'
+                      }`}
+                    >
+                      {pick('Все', 'Усі')} ({firstPassAttempts.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSummaryFilter('failed')}
+                      className={`rounded-md px-2 py-0.5 font-semibold transition-all ${
+                        summaryFilter === 'failed'
+                          ? 'bg-rose-600 text-white shadow-sm'
+                          : 'text-rose-600 hover:text-rose-700 dark:text-rose-400'
+                      }`}
+                    >
+                      {pick('Ошибки', 'Помилки')} ({failedInThisSession.length})
+                    </button>
+                  </div>
+                )}
+              </div>
+              <div className="max-h-[540px] space-y-2 overflow-y-auto pr-1">
                 {firstPassAttempts.map((item, idx) => {
+                  if (summaryFilter === 'failed' && item.passed) return null;
                   const localizedQ = getQuestion(item.question);
                   const rec = getSRSRecord(srsMap, localizedQ.id);
                   const meta = BOX_META[rec.box];
+                  const rowKey = `${localizedQ.id}_${idx}`;
+                  const isOpen = expandedSummaryId === rowKey;
                   return (
                     <div
-                      key={`${localizedQ.id}_${idx}`}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-zinc-200/80 px-3.5 py-2.5 dark:border-zinc-800"
+                      key={rowKey}
+                      className={`rounded-xl border transition-all ${
+                        item.passed
+                          ? 'border-zinc-200/80 bg-white dark:border-zinc-800 dark:bg-zinc-900'
+                          : 'border-rose-200 bg-rose-50/40 dark:border-rose-900/60 dark:bg-rose-950/20'
+                      }`}
                     >
-                      <div className="flex min-w-0 items-center gap-2.5">
-                        {item.passed ? (
-                          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
-                        ) : (
-                          <XCircle className="h-4 w-4 shrink-0 text-rose-500" />
-                        )}
-                        <span className="truncate text-xs font-medium text-zinc-800 sm:text-sm dark:text-zinc-200">
-                          {languageMode !== 'da_only'
-                            ? localizedQ.situationRu
-                            : localizedQ.situationDa}
-                        </span>
-                      </div>
-                      {mode !== 'course' && (
-                        <span
-                          className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${meta.badgeClass}`}
-                        >
-                          Box {rec.box} • {uiLang === 'uk' ? meta.labelUk : meta.labelRu}
-                        </span>
+                      <button
+                        type="button"
+                        onClick={() => setExpandedSummaryId(isOpen ? null : rowKey)}
+                        className="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left"
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          {item.passed ? (
+                            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
+                          ) : (
+                            <XCircle className="h-4 w-4 shrink-0 text-rose-500" />
+                          )}
+                          <span className="truncate text-xs font-medium text-zinc-800 sm:text-sm dark:text-zinc-200">
+                            {languageMode !== 'da_only'
+                              ? localizedQ.situationRu
+                              : localizedQ.situationDa}
+                          </span>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-2">
+                          {mode !== 'course' && (
+                            <span
+                              className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${meta.badgeClass}`}
+                            >
+                              Box {rec.box} • {uiLang === 'uk' ? meta.labelUk : meta.labelRu}
+                            </span>
+                          )}
+                          {isOpen ? (
+                            <ChevronUp className="h-3.5 w-3.5 text-zinc-400" />
+                          ) : (
+                            <ChevronDown className="h-3.5 w-3.5 text-zinc-400" />
+                          )}
+                        </div>
+                      </button>
+
+                      {isOpen && (
+                        <div className="space-y-3 border-t border-zinc-200/80 p-3.5 dark:border-zinc-800">
+                          <div>{renderVisualForQuestion(localizedQ, true)}</div>
+                          <div className="flex items-start justify-between gap-2">
+                            <BilingualText
+                              da={localizedQ.situationDa}
+                              ru={localizedQ.situationRu}
+                              mode={languageMode}
+                              revealInExplanation
+                              daClassName="text-xs sm:text-sm"
+                              ruClassName="text-xs"
+                            />
+                            <SpeakButton id={`qsum_sit_${localizedQ.id}`} text={localizedQ.situationDa} />
+                          </div>
+
+                          <div className="space-y-2">
+                            {localizedQ.subQuestions.map((sq) => {
+                              const userAns = item.subAnswers?.[sq.id];
+                              const hasRecorded = userAns !== undefined;
+                              const subOk = hasRecorded ? userAns === sq.correctAnswer : item.passed;
+                              return (
+                                <div
+                                  key={sq.id}
+                                  className={`rounded-xl border p-2.5 text-xs ${
+                                    subOk
+                                      ? 'border-emerald-200/80 bg-emerald-50/50 dark:border-emerald-900/50 dark:bg-emerald-950/25'
+                                      : 'border-rose-200 bg-rose-50/70 dark:border-rose-900/60 dark:bg-rose-950/35'
+                                  }`}
+                                >
+                                  <div className="flex items-start justify-between gap-2">
+                                    <BilingualText
+                                      da={sq.da}
+                                      ru={sq.ru}
+                                      mode={languageMode}
+                                      revealInExplanation
+                                      daClassName="font-semibold text-xs"
+                                      ruClassName="text-[11px]"
+                                    />
+                                    <div className="flex shrink-0 items-center gap-1.5">
+                                      <SpeakButton id={`qsum_sq_${sq.id}`} text={sq.da} />
+                                      <span className="rounded-md bg-white px-2 py-0.5 text-[10px] font-bold text-zinc-800 dark:bg-zinc-900 dark:text-zinc-200">
+                                        {hasRecorded
+                                          ? `${pick('Ваш', 'Ваш')}: ${userAns ? 'Ja' : 'Nej'} · `
+                                          : ''}
+                                        {pick('Верно', 'Правильно')}: {sq.correctAnswer ? 'Ja' : 'Nej'}
+                                      </span>
+                                    </div>
+                                  </div>
+                                  <div className="mt-1.5 flex items-start justify-between gap-2 border-t border-zinc-200/60 pt-1.5 dark:border-zinc-800">
+                                    <TheoryBilingual
+                                      ru={sq.explanationRu}
+                                      da={sq.explanationDa}
+                                      mode={languageMode === 'da_only' ? 'both' : languageMode}
+                                      compact
+                                      ruClassName="text-[11px] leading-relaxed"
+                                    />
+                                    <SpeakButton id={`qsum_exp_${sq.id}`} text={sq.explanationDa} />
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+
+                          <div className="flex items-start justify-between gap-2 rounded-xl border border-zinc-200/80 bg-zinc-50/80 p-2.5 text-xs dark:border-zinc-800 dark:bg-zinc-950/60">
+                            <div className="space-y-1">
+                              <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                                <Scale className="h-3 w-3" />
+                                <span>{localizedQ.lawReference}</span>
+                              </div>
+                              <TheoryBilingual
+                                ru={localizedQ.keyRuleRu}
+                                da={localizedQ.keyRuleDa}
+                                mode={languageMode === 'da_only' ? 'both' : languageMode}
+                                compact
+                                ruClassName="text-xs font-semibold leading-relaxed"
+                              />
+                            </div>
+                            <SpeakButton id={`qsum_rule_${localizedQ.id}`} text={localizedQ.keyRuleDa} />
+                          </div>
+                        </div>
                       )}
                     </div>
                   );
@@ -418,10 +607,16 @@ export const QuizSessionView: React.FC<QuizSessionViewProps> = ({
     if (!allAnswered || isSubmitted) return;
     const passed = question.subQuestions.every((sq) => answers[sq.id] === sq.correctAnswer);
     const nextRec = onRecordResult(question.id, passed);
+    const subAnswers: Record<string, boolean> = {};
+    for (const sq of question.subQuestions) {
+      if (typeof answers[sq.id] === 'boolean') {
+        subAnswers[sq.id] = answers[sq.id] as boolean;
+      }
+    }
     setSubmittedRecord(nextRec);
     setHistory((prev) => [
       ...prev,
-      { question, passed, wasRetry: currentItem.isRetry },
+      { question, passed, wasRetry: currentItem.isRetry, subAnswers },
     ]);
 
     // Immediate Box 1 repeat within the same session (once per failed item)
@@ -472,53 +667,7 @@ export const QuizSessionView: React.FC<QuizSessionViewProps> = ({
     }
   };
 
-  const renderVisual = () => {
-    const { visual } = question;
-    if (visual.type === 'sign' && visual.signCode) {
-      return (
-        <div className="flex flex-wrap items-center justify-center gap-6 rounded-xl border border-zinc-200 bg-zinc-50 py-6 dark:border-zinc-800 dark:bg-zinc-950/60">
-          <DanishRoadSignSVG code={visual.signCode} subPlaque={visual.subPlaque} size={136} />
-          {visual.signCode === 'E33' && <PSkiveSVG size={118} />}
-        </div>
-      );
-    }
-
-    if (visual.type === 'technical') {
-      return (
-        <div className="space-y-3">
-          {visual.imageSrc && visual.technicalTab !== 'motorrum' && (
-            <div className="overflow-hidden rounded-xl border border-zinc-200/80 bg-zinc-900 dark:border-zinc-800">
-              <img
-                src={visual.imageSrc}
-                alt={question.situationRu}
-                loading="lazy"
-                className="aspect-[16/9] w-full object-cover object-center"
-              />
-            </div>
-          )}
-          <CarTechnicalSVG
-            key={question.id}
-            initialTab={visual.technicalTab ?? 'motorrum'}
-            activeHotspot={visual.technicalHotspot}
-            languageMode={languageMode}
-            compact
-            lockedTab
-          />
-        </div>
-      );
-    }
-
-    return (
-      <TrafficSceneSVG
-        presetId={visual.presetId}
-        imageSrc={visual.imageSrc}
-        signCode={visual.signCode}
-        subPlaque={visual.subPlaque}
-        maneuverBadge={isSubmitted ? visual.maneuverBadge : undefined}
-        hideHints={!isSubmitted}
-      />
-    );
-  };
+  const renderVisual = () => renderVisualForQuestion(question, isSubmitted);
 
   return (
     <div className="mx-auto max-w-7xl space-y-4 animate-fade-in">

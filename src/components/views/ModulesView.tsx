@@ -273,7 +273,7 @@ export const ModulesView: React.FC<ModulesViewProps> = ({
                     <div className="absolute inset-0 bg-gradient-to-t from-zinc-950/70 via-zinc-950/15 to-transparent" />
                     <div className="absolute inset-x-3 top-2.5 flex items-center justify-between gap-2">
                       <span className="rounded-lg bg-zinc-950/80 px-2.5 py-0.5 text-xs font-bold text-white backdrop-blur-sm">
-                        Урок {item.id}
+                        {languageMode === 'da_only' ? `Lektion ${item.id}` : `Урок ${item.id}`}
                       </span>
                       {hasErrors ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-rose-600/90 px-2.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm">
@@ -293,7 +293,9 @@ export const ModulesView: React.FC<ModulesViewProps> = ({
                     </div>
                     {item.schoolStage && (
                       <span className="absolute bottom-2.5 left-3 rounded-md bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-teal-900 backdrop-blur-sm dark:bg-zinc-900/90 dark:text-teal-300">
-                        Школа M{item.schoolStage}
+                        {languageMode === 'da_only'
+                          ? `Køreskole M${item.schoolStage}`
+                          : `${pick('Автошкола', 'Автошкола')} M${item.schoolStage}`}
                       </span>
                     )}
                   </div>
@@ -591,6 +593,79 @@ export const ModulesView: React.FC<ModulesViewProps> = ({
             </div>
           </div>
 
+          {((mod.teacherIntroRu || mod.teacherIntroDa) ||
+            (mod.prereqTerms && mod.prereqTerms.length > 0)) && (
+            <section className="nordic-card space-y-4 p-5 sm:p-6">
+              {(mod.teacherIntroRu || mod.teacherIntroDa) && (
+                <div className="rounded-2xl border border-teal-200/80 bg-teal-50/55 p-3.5 dark:border-teal-900/60 dark:bg-teal-950/25">
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-teal-800 dark:text-teal-300">
+                      {languageMode === 'da_only'
+                        ? 'Lærerens introduktion'
+                        : pick(
+                            'Вводная преподавателя: что к чему в этом уроке',
+                            'Вступ від викладача: що до чого в цьому уроці'
+                          )}
+                    </span>
+                    {mod.teacherIntroDa && (
+                      <SpeakButton id={`sheet_intro_${mod.id}`} text={mod.teacherIntroDa} />
+                    )}
+                  </div>
+                  <TheoryBilingual
+                    ru={mod.teacherIntroRu ?? mod.teacherIntroDa ?? ''}
+                    da={mod.teacherIntroDa}
+                    mode={languageMode}
+                    compact
+                    ruClassName="text-xs sm:text-[13px] leading-relaxed text-zinc-700 dark:text-zinc-200"
+                  />
+                </div>
+              )}
+
+              {mod.prereqTerms && mod.prereqTerms.length > 0 && (
+                <div className="space-y-2">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                    {languageMode === 'da_only'
+                      ? '3 grundbegreber før start'
+                      : pick('3 базовых понятия до старта', '3 базові поняття до старту')}
+                  </div>
+                  <div className="grid gap-2.5 sm:grid-cols-3">
+                    {mod.prereqTerms.map((term, idx) => (
+                      <div
+                        key={idx}
+                        className="flex flex-col justify-between gap-1.5 rounded-xl border border-zinc-200/80 bg-zinc-50/70 p-3 dark:border-zinc-800 dark:bg-zinc-950/50"
+                      >
+                        <div className="flex items-start justify-between gap-1.5">
+                          <div className="min-w-0">
+                            <div className="text-xs font-bold leading-snug text-zinc-900 dark:text-zinc-100">
+                              {languageMode === 'da_only' ? term.termDa : term.termRu}
+                            </div>
+                            {languageMode === 'both' && (
+                              <div className="text-[10px] font-medium text-teal-800/85 dark:text-teal-300">
+                                {term.termDa}
+                              </div>
+                            )}
+                          </div>
+                          <SpeakButton
+                            id={`sheet_pre_${mod.id}_${idx}`}
+                            text={`${term.termDa}. ${term.explainDa}`}
+                            className="h-5 w-5 shrink-0 border-transparent bg-transparent"
+                          />
+                        </div>
+                        <TheoryBilingual
+                          ru={term.explainRu}
+                          da={term.explainDa}
+                          mode={languageMode}
+                          compact
+                          ruClassName="text-[11px] leading-snug text-zinc-600 dark:text-zinc-300"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </section>
+          )}
+
           <section className="nordic-card p-5 sm:p-6">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
@@ -851,7 +926,7 @@ export const ModulesView: React.FC<ModulesViewProps> = ({
         <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
           <div className="space-y-1.5">
             <div className="text-xs font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
-              Практика • Урок {mod.id}
+              {languageMode === 'da_only' ? `Øvelse • Lektion ${mod.id}` : `Практика • Урок ${mod.id}`}
             </div>
             <h2 className="text-lg font-bold tracking-tight sm:text-xl">
               {pick('Проверить знания по теме', 'Перевірити знання за темою')} «{mod.titleRu}»

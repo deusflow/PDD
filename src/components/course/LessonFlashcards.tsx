@@ -16,6 +16,8 @@ interface LessonFlashcardsProps {
   moduleId: number;
   entryIds: string[];
   languageMode: LanguageMode;
+  persistDraft?: boolean;
+  headerTitle?: string;
   onAnswer: (entryId: string, passed: boolean) => void;
   onComplete: () => void;
 }
@@ -24,6 +26,8 @@ export const LessonFlashcards: React.FC<LessonFlashcardsProps> = ({
   moduleId,
   entryIds,
   languageMode,
+  persistDraft = true,
+  headerTitle,
   onAnswer,
   onComplete,
 }) => {
@@ -37,17 +41,19 @@ export const LessonFlashcards: React.FC<LessonFlashcardsProps> = ({
       .map((id) => map.get(id))
       .filter((entry): entry is DictionaryEntry => Boolean(entry));
 
-    const draft = loadFlashcardsDraft(moduleId, entryIds);
-    if (draft) {
-      const restoredQueue = draft.queueIds
-        .map((id) => map.get(id))
-        .filter((entry): entry is DictionaryEntry => Boolean(entry));
-      if (restoredQueue.length > 0 && draft.index < restoredQueue.length) {
-        return {
-          queue: restoredQueue,
-          retriedIds: draft.retriedIds,
-          index: draft.index,
-        };
+    if (persistDraft) {
+      const draft = loadFlashcardsDraft(moduleId, entryIds);
+      if (draft) {
+        const restoredQueue = draft.queueIds
+          .map((id) => map.get(id))
+          .filter((entry): entry is DictionaryEntry => Boolean(entry));
+        if (restoredQueue.length > 0 && draft.index < restoredQueue.length) {
+          return {
+            queue: restoredQueue,
+            retriedIds: draft.retriedIds,
+            index: draft.index,
+          };
+        }
       }
     }
 
@@ -56,7 +62,7 @@ export const LessonFlashcards: React.FC<LessonFlashcardsProps> = ({
       retriedIds: {} as Record<string, boolean>,
       index: 0,
     };
-  }, [moduleId, entryIds]);
+  }, [moduleId, entryIds, persistDraft]);
 
   const [queue, setQueue] = useState<DictionaryEntry[]>(initialState.queue);
   const [retriedIds, setRetriedIds] = useState<Record<string, boolean>>(initialState.retriedIds);
@@ -64,14 +70,14 @@ export const LessonFlashcards: React.FC<LessonFlashcardsProps> = ({
   const [flipped, setFlipped] = useState(false);
 
   useEffect(() => {
-    if (queue.length === 0) return;
+    if (!persistDraft || queue.length === 0) return;
     saveFlashcardsDraft({
       moduleId,
       queueIds: queue.map((c) => c.id),
       retriedIds,
       index,
     });
-  }, [moduleId, queue, retriedIds, index]);
+  }, [persistDraft, moduleId, queue, retriedIds, index]);
 
   const keyHandlerRef = useRef<(e: KeyboardEvent) => void>(() => {});
 
@@ -107,7 +113,9 @@ export const LessonFlashcards: React.FC<LessonFlashcardsProps> = ({
       setIndex((i) => i + 1);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
-      clearFlashcardsDraft();
+      if (persistDraft) {
+        clearFlashcardsDraft();
+      }
       onComplete();
     }
   };
@@ -126,12 +134,20 @@ export const LessonFlashcards: React.FC<LessonFlashcardsProps> = ({
   };
 
   return (
-    <div className="mx-auto max-w-4xl space-y-5">
-      <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
-        <span>{pick('Карточки урока', 'Картки уроку')}</span>
-        <span className="font-semibold tabular-nums text-zinc-700 dark:text-zinc-300">
-          {index + 1} {pick('из', 'із')} {queue.length}
-        </span>
+    <div className="mx-auto max-w-4xl space-y-4">
+      <div className="space-y-2">
+        <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
+          <span>{headerTitle ?? pick('Карточки урока', 'Картки уроку')}</span>
+          <span className="font-semibold tabular-nums text-zinc-700 dark:text-zinc-300">
+            {index + 1} {pick('из', 'із')} {queue.length}
+          </span>
+        </div>
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
+          <div
+            className="h-full rounded-full bg-teal-600 transition-all duration-300 dark:bg-teal-400"
+            style={{ width: `${((index + (flipped ? 0.5 : 0)) / queue.length) * 100}%` }}
+          />
+        </div>
       </div>
 
       {/* 3D Flip Card */}
@@ -242,6 +258,11 @@ export const LessonFlashcards: React.FC<LessonFlashcardsProps> = ({
             </button>
           </div>
         )}
+        <p className="mt-2.5 text-center text-[11px] text-zinc-400 dark:text-zinc-500">
+          {!flipped
+            ? pick('Клавиатура: Пробел / Enter — перевернуть карточку', 'Клавіатура: Пробіл / Enter — перевернути картку')
+            : pick('Клавиатура: 1 / ← — Не знаю · 2 / → — Знаю', 'Клавіатура: 1 / ← — Не знаю · 2 / → — Знаю')}
+        </p>
       </div>
     </div>
   );

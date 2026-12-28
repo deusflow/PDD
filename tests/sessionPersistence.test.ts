@@ -181,7 +181,14 @@ test('quiz draft and free session meta round-trip and distinguish resumable prog
       currentIndex: 1,
       answers: { q_m4_2_a: true },
       isSubmitted: false,
-      history: [{ questionId: 'q_m4_1', passed: true, wasRetry: false }],
+      history: [
+        {
+          questionId: 'q_m4_1',
+          passed: true,
+          wasRetry: false,
+          subAnswers: { q_m4_1_a: true, q_m4_1_b: false },
+        },
+      ],
       finished: false,
       savedAt: 2000,
     },
@@ -191,6 +198,10 @@ test('quiz draft and free session meta round-trip and distinguish resumable prog
   const loadedDraft = loadQuizDraft('course_quiz_m4', storage);
   assert.equal(loadedDraft?.currentIndex, 1);
   assert.equal(loadedDraft?.answers['q_m4_2_a'], true);
+  assert.deepEqual(loadedDraft?.history[0]?.subAnswers, {
+    q_m4_1_a: true,
+    q_m4_1_b: false,
+  });
 
   clearFreeSessionMeta(storage);
   clearQuizDraft('course_quiz_m4', storage);

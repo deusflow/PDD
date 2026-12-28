@@ -191,6 +191,18 @@ function collectAllPhrases() {
     }
   }
 
+  // 5b. TeoriDecoderModal
+  const decoderPhrases = extractConstFromTsx(
+    'src/components/views/TeoriDecoderModal.tsx',
+    'DECODER_PHRASES'
+  );
+  if (!Array.isArray(decoderPhrases) || decoderPhrases.length === 0) {
+    throw new Error('Failed to extract DECODER_PHRASES');
+  }
+  for (const dp of decoderPhrases) {
+    if (dp.da) add(dp.da, 'decoder');
+  }
+
   // 6. MODULES_DATA
   for (const mod of MODULES_DATA) {
     add(mod.titleDa, 'mod:title');

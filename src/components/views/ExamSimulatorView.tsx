@@ -144,6 +144,7 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
   );
   const [lastSummary, setLastSummary] = useState<ExamAttemptSummary | null>(null);
   const [expandedReviewId, setExpandedReviewId] = useState<string | null>(null);
+  const [reviewFilter, setReviewFilter] = useState<'all' | 'failed'>('all');
   const [confirmIncomplete, setConfirmIncomplete] = useState(false);
   const [pendingDraft, setPendingDraft] = useState<{
     draft: ExamDraft;
@@ -373,6 +374,7 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
     setSecondsLeft(cfg.durationSec);
     setLastSummary(null);
     setExpandedReviewId(null);
+    setReviewFilter('all');
     setConfirmIncomplete(false);
     setPhase('active');
   };
@@ -389,6 +391,7 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
     setSecondsLeft(Math.max(1, draft.secondsLeft));
     setLastSummary(null);
     setExpandedReviewId(null);
+    setReviewFilter('all');
     setConfirmIncomplete(false);
     setPendingDraft(null);
     setPhase('active');
@@ -760,21 +763,49 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
             <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
               {pick('Детальный разбор всех 25 билетов по Færdselsloven', 'Детальний розбір усіх 25 білетів за Færdselsloven')}
             </h3>
-            {failedQuestions.length > 1 && (
-              <button
-                type="button"
-                onClick={() =>
-                  setExpandedReviewId(
-                    expandedReviewId === 'all_failed' ? 'none' : 'all_failed'
-                  )
-                }
-                className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300"
-              >
-                {expandedReviewId === 'all_failed'
-                  ? pick('Свернуть ошибки', 'Згорнути помилки')
-                  : `${pick('Раскрыть все ошибки', 'Розгорнути всі помилки')} (${failedQuestions.length})`}
-              </button>
-            )}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {failedQuestions.length > 0 && failedQuestions.length < examQuestions.length && (
+                <div className="inline-flex rounded-lg border border-zinc-200/80 bg-zinc-100/80 p-0.5 text-xs dark:border-zinc-800 dark:bg-zinc-900">
+                  <button
+                    type="button"
+                    onClick={() => setReviewFilter('all')}
+                    className={`rounded-md px-2.5 py-0.5 font-semibold transition-all ${
+                      reviewFilter === 'all'
+                        ? 'bg-white text-zinc-900 shadow-sm dark:bg-zinc-800 dark:text-zinc-100'
+                        : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400'
+                    }`}
+                  >
+                    {pick('Все', 'Усі')} ({examQuestions.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setReviewFilter('failed')}
+                    className={`rounded-md px-2.5 py-0.5 font-semibold transition-all ${
+                      reviewFilter === 'failed'
+                        ? 'bg-rose-600 text-white shadow-sm'
+                        : 'text-rose-600 hover:text-rose-700 dark:text-rose-400'
+                    }`}
+                  >
+                    {pick('Только ошибки', 'Лише помилки')} ({failedQuestions.length})
+                  </button>
+                </div>
+              )}
+              {failedQuestions.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setExpandedReviewId(
+                      expandedReviewId === 'all_failed' ? 'none' : 'all_failed'
+                    )
+                  }
+                  className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300"
+                >
+                  {expandedReviewId === 'all_failed'
+                    ? pick('Свернуть ошибки', 'Згорнути помилки')
+                    : `${pick('Раскрыть все ошибки', 'Розгорнути всі помилки')} (${failedQuestions.length})`}
+                </button>
+              )}
+            </div>
           </div>
           <p className="mb-4 text-xs text-zinc-500 dark:text-zinc-400">
             {pick(
@@ -787,6 +818,7 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
             {examQuestions.map((rawQ, idx) => {
               const q = getQuestion(rawQ);
               const passed = q.subQuestions.every((sq) => answers[sq.id] === sq.correctAnswer);
+              if (reviewFilter === 'failed' && passed) return null;
               const isOpen =
                 (expandedReviewId === 'all_failed' && !passed) ||
                 expandedReviewId === q.id ||
@@ -818,9 +850,16 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
                         <XCircle className="h-4 w-4 shrink-0 text-rose-500" />
                       )}
                       <span className="shrink-0 text-xs font-bold text-zinc-400">#{idx + 1}</span>
-                      <span className="truncate text-xs font-semibold text-zinc-900 dark:text-zinc-100 sm:text-sm">
-                        {q.situationDa}
-                      </span>
+                      <div className="min-w-0">
+                        <span className="block truncate text-xs font-semibold text-zinc-900 dark:text-zinc-100 sm:text-sm">
+                          {languageMode === 'da_only' ? q.situationDa : q.situationRu}
+                        </span>
+                        {languageMode === 'both' && (
+                          <span className="block truncate text-[11px] text-zinc-500 dark:text-zinc-400">
+                            {q.situationDa}
+                          </span>
+                        )}
+                      </div>
                     </div>
                     <span className="shrink-0 text-[11px] font-semibold text-zinc-500">
                       {passed

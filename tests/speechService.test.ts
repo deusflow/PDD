@@ -6,6 +6,7 @@ import { MODULES_DATA } from '../src/data/modulesData';
 import { QUESTIONS_BANK } from '../src/data/questionsBank';
 import { DICTIONARY_ENTRIES } from '../src/data/signsAndGlossary';
 import { SPEECH_AUDIO_HASHES } from '../src/data/speechManifest';
+import { danishSpeech, SpeechSpeed } from '../src/services/speech';
 import {
   hashSpeechKey,
   normalizeSpeechKey,
@@ -49,6 +50,22 @@ test('splitNumberedSpeechItem extracts ticket statement index cleanly', () => {
     body: 'Du skal blinke til højre.',
   });
   assert.equal(splitNumberedSpeechItem('Du skal blinke til højre.'), null);
+});
+
+test('danishSpeech speed toggle switches cleanly between 1x and 0.8x and notifies listeners', () => {
+  const observed: SpeechSpeed[] = [];
+  const unsubscribe = danishSpeech.subscribeSpeed((sp) => observed.push(sp));
+
+  assert.equal(danishSpeech.getSpeed(), 1);
+  assert.equal(danishSpeech.toggleSpeed(), 0.8);
+  assert.equal(danishSpeech.getSpeed(), 0.8);
+  assert.equal(danishSpeech.toggleSpeed(), 1);
+  assert.equal(danishSpeech.getSpeed(), 1);
+
+  unsubscribe();
+  danishSpeech.setSpeed(0.8);
+  danishSpeech.setSpeed(1);
+  assert.deepEqual(observed, [0.8, 1]);
 });
 
 test('speechManifest covers core dataset when populated and has valid MP3 files on disk', () => {

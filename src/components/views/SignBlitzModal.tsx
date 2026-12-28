@@ -13,6 +13,7 @@ import { shuffleItems } from '../../services/coursePlanner';
 import { getSRSRecord } from '../../services/srsEngine';
 import { DictionaryEntry, LanguageMode, SRSRecord } from '../../types';
 import { SpeakButton } from '../common/SpeakButton';
+import { TheoryBilingual } from '../common/TheoryBilingual';
 import { DanishRoadSignSVG } from '../visuals/DanishRoadSignSVG';
 
 interface SignBlitzModalProps {
@@ -266,16 +267,16 @@ export const SignBlitzModal: React.FC<SignBlitzModalProps> = ({
                     className={`flex items-start justify-between gap-2.5 rounded-xl border p-3.5 text-left transition-all ${cls}`}
                   >
                     <div className="space-y-0.5">
-                      {languageMode !== 'da_only' && (
+                      {(languageMode === 'both' || (isAnswered && languageMode === 'spoiler')) && (
                         <div className="text-xs font-bold text-zinc-900 dark:text-zinc-100">
                           {opt.ru}
                         </div>
                       )}
                       <div
                         className={
-                          languageMode === 'da_only'
-                            ? 'text-xs font-bold text-zinc-900 dark:text-zinc-100'
-                            : 'text-[11px] text-zinc-500 dark:text-zinc-400'
+                          languageMode === 'both' || (isAnswered && languageMode === 'spoiler')
+                            ? 'text-[11px] text-zinc-500 dark:text-zinc-400'
+                            : 'text-xs font-bold text-zinc-900 dark:text-zinc-100'
                         }
                       >
                         {opt.da}
@@ -300,11 +301,20 @@ export const SignBlitzModal: React.FC<SignBlitzModalProps> = ({
                     : 'border-rose-200 bg-rose-50/70 text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200'
                 }`}
               >
-                <div className="space-y-1">
-                  {languageMode !== 'da_only' && <p>{current.target.detailsRu}</p>}
-                  <p className="text-[11px] opacity-85">{current.target.detailsDa}</p>
+                <div className="min-w-0 flex-1">
+                  <TheoryBilingual
+                    ru={current.target.detailsRu}
+                    da={current.target.detailsDa}
+                    mode={languageMode === 'da_only' ? 'both' : languageMode}
+                    compact
+                    ruClassName="text-xs leading-relaxed"
+                  />
                 </div>
-                <SpeakButton id={`blitz_${current.target.id}`} text={current.target.da} size="sm" />
+                <SpeakButton
+                  id={`blitz_${current.target.id}`}
+                  text={`${current.target.da}. ${current.target.detailsDa}`}
+                  size="sm"
+                />
               </div>
             )}
           </div>

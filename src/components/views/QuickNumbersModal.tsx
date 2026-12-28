@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Car,
   Gauge,
@@ -6,6 +6,7 @@ import {
   Hash,
   Lightbulb,
   ParkingCircle,
+  Search,
   ShieldAlert,
   X,
 } from 'lucide-react';
@@ -13,6 +14,7 @@ import { NUMBER_GROUPS_UK } from '../../data/uk/visualsUk';
 import { useUiLang } from '../../i18n/UiLangContext';
 import { LanguageMode } from '../../types';
 import { SpeakButton } from '../common/SpeakButton';
+import { TheoryBilingual } from '../common/TheoryBilingual';
 
 interface QuickNumbersModalProps {
   isOpen: boolean;
@@ -268,15 +270,30 @@ const NUMBER_GROUPS: NumberGroup[] = [
   },
 ];
 
+function toDanishNumericBadge(value: string): string {
+  return value
+    .replace(/км\/ч/g, 'km/t')
+    .replace(/мин/g, 'min.')
+    .replace(/сек/g, 'sek.')
+    .replace(/мм/g, 'mm')
+    .replace(/см/g, 'cm')
+    .replace(/из/g, 'af')
+    .replace(/(\d)\s*м\b/g, '$1 m');
+}
+
 export const QuickNumbersModal: React.FC<QuickNumbersModalProps> = ({
   isOpen,
   languageMode,
   onClose,
 }) => {
   const { uiLang, pick } = useUiLang();
+  const [query, setQuery] = useState('');
+  const [activeGroupId, setActiveGroupId] = useState<string>('all');
 
   useEffect(() => {
     if (!isOpen) return;
+    setQuery('');
+    setActiveGroupId('all');
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
@@ -284,9 +301,35 @@ export const QuickNumbersModal: React.FC<QuickNumbersModalProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isOpen, onClose]);
 
-  if (!isOpen) return null;
-
   const isUk = uiLang === 'uk';
+
+  const filteredGroups = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return NUMBER_GROUPS.filter((g) => activeGroupId === 'all' || g.id === activeGroupId)
+      .map((group) => {
+        const grpUk = isUk ? NUMBER_GROUPS_UK[group.id] : undefined;
+        const items = group.items.filter((item) => {
+          if (!q) return true;
+          const itemUk = grpUk?.items?.[item.id];
+          const haystack = [
+            item.value,
+            itemUk?.valueUk ?? '',
+            item.labelRu,
+            itemUk?.labelUk ?? '',
+            item.noteRu,
+            itemUk?.noteUk ?? '',
+            item.daTerm ?? '',
+          ]
+            .join(' ')
+            .toLowerCase();
+          return haystack.includes(q);
+        });
+        return { group, grpUk, items };
+      })
+      .filter((entry) => entry.items.length > 0);
+  }, [activeGroupId, isUk, query]);
+
+  if (!isOpen) return null;
 
   return (
     <div
@@ -332,72 +375,147 @@ export const QuickNumbersModal: React.FC<QuickNumbersModalProps> = ({
           </button>
         </div>
 
+        {/* Search & Group Filter Bar */}
+        <div className="space-y-2.5 border-b border-zinc-200/80 bg-zinc-50/60 px-6 py-3 dark:border-zinc-800 dark:bg-zinc-950/40">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={pick(
+                'Быстрый фильтр цифр (12 м, 1,6 мм, 0,20, 3.500, свет, буксировка)...',
+                'Швидкий фільтр цифр (12 м, 1,6 мм, 0,20, 3.500, світло, буксирування)...'
+              )}
+              className="h-9 w-full rounded-xl border border-zinc-200 bg-white pl-8 pr-8 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-400 focus:outline-none dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery('')}
+                aria-label={pick('Очистить фильтр', 'Очистити фільтр')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => setActiveGroupId('all')}
+              className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-all ${
+                activeGroupId === 'all'
+                  ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900'
+                  : 'border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300'
+              }`}
+            >
+              {languageMode === 'da_only' ? 'Alle' : pick('Все блоки', 'Усі блоки')}
+            </button>
+            {NUMBER_GROUPS.map((g) => {
+              const gUk = isUk ? NUMBER_GROUPS_UK[g.id] : undefined;
+              const lbl = languageMode === 'da_only' ? g.titleDa : (gUk?.titleUk ?? g.titleRu);
+              const active = activeGroupId === g.id;
+              return (
+                <button
+                  key={g.id}
+                  type="button"
+                  onClick={() => setActiveGroupId(g.id)}
+                  className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-all ${
+                    active
+                      ? 'border-teal-600 bg-teal-600 text-white dark:border-teal-500 dark:bg-teal-500'
+                      : 'border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300'
+                  }`}
+                >
+                  {lbl}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         {/* Scrollable Content */}
         <div className="flex-1 space-y-6 overflow-y-auto px-6 py-5">
-          {NUMBER_GROUPS.map((group) => {
-            const grpUk = isUk ? NUMBER_GROUPS_UK[group.id] : undefined;
-            const groupTitle = grpUk?.titleUk ?? group.titleRu;
-            return (
-              <section key={group.id} className="space-y-3">
-                <div className="flex items-center justify-between border-b border-zinc-200/70 pb-2 dark:border-zinc-800">
-                  <div className="flex items-center gap-2">
-                    {group.icon}
-                    <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
-                      {languageMode === 'da_only' ? group.titleDa : groupTitle}
-                    </h3>
+          {filteredGroups.length === 0 ? (
+            <div className="py-10 text-center text-xs text-zinc-500 dark:text-zinc-400">
+              {pick(
+                'По этому запросу норм не найдено — попробуйте другое число или слово.',
+                'За цим запитом норм не знайдено — спробуйте інше число або слово.'
+              )}
+            </div>
+          ) : (
+            filteredGroups.map(({ group, grpUk, items }) => {
+              const groupTitle = grpUk?.titleUk ?? group.titleRu;
+              return (
+                <section key={group.id} className="space-y-3">
+                  <div className="flex items-center justify-between border-b border-zinc-200/70 pb-2 dark:border-zinc-800">
+                    <div className="flex items-center gap-2">
+                      {group.icon}
+                      <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
+                        {languageMode === 'da_only' ? group.titleDa : groupTitle}
+                      </h3>
+                    </div>
+                    {languageMode !== 'da_only' && (
+                      <span className="text-xs font-medium text-zinc-400 dark:text-zinc-500">
+                        {group.titleDa}
+                      </span>
+                    )}
                   </div>
-                  {languageMode !== 'da_only' && (
-                    <span className="text-xs font-medium text-zinc-400 dark:text-zinc-500">
-                      {group.titleDa}
-                    </span>
-                  )}
-                </div>
 
-                <div className="grid gap-3 md:grid-cols-2">
-                  {group.items.map((item) => {
-                    const itemUk = grpUk?.items?.[item.id];
-                    return (
-                      <div
-                        key={item.id}
-                        className="flex flex-col justify-between rounded-xl border border-zinc-200/80 bg-zinc-50/70 p-3.5 dark:border-zinc-800 dark:bg-zinc-950/60"
-                      >
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="space-y-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span
-                                className={`rounded-lg bg-white px-2.5 py-0.5 text-sm font-extrabold shadow-sm ring-1 ring-zinc-200/80 dark:bg-zinc-900 dark:ring-zinc-700 ${group.accent}`}
-                              >
-                                {itemUk?.valueUk ?? item.value}
-                              </span>
-                              <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
-                                {itemUk?.labelUk ?? item.labelRu}
-                              </span>
+                  <div className="grid gap-3 md:grid-cols-2">
+                    {items.map((item) => {
+                      const itemUk = grpUk?.items?.[item.id];
+                      const badgeVal =
+                        languageMode === 'da_only'
+                          ? toDanishNumericBadge(item.value)
+                          : (itemUk?.valueUk ?? item.value);
+                      const labelLocalized = itemUk?.labelUk ?? item.labelRu;
+                      const noteLocalized = itemUk?.noteUk ?? item.noteRu;
+                      return (
+                        <div
+                          key={item.id}
+                          className="flex flex-col justify-between rounded-xl border border-zinc-200/80 bg-zinc-50/70 p-3.5 dark:border-zinc-800 dark:bg-zinc-950/60"
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0 flex-1 space-y-1.5">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span
+                                  className={`rounded-lg bg-white px-2.5 py-0.5 text-sm font-extrabold shadow-sm ring-1 ring-zinc-200/80 dark:bg-zinc-900 dark:ring-zinc-700 ${group.accent}`}
+                                >
+                                  {badgeVal}
+                                </span>
+                                {languageMode === 'both' && (
+                                  <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                                    {labelLocalized}
+                                  </span>
+                                )}
+                              </div>
+                              <TheoryBilingual
+                                ru={
+                                  languageMode === 'spoiler'
+                                    ? `${labelLocalized}: ${noteLocalized}`
+                                    : noteLocalized
+                                }
+                                da={item.daTerm}
+                                mode={languageMode}
+                                compact
+                                ruClassName="text-xs leading-relaxed text-zinc-600 dark:text-zinc-400"
+                              />
                             </div>
-                            <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
-                              {itemUk?.noteUk ?? item.noteRu}
-                            </p>
-                          </div>
 
-                          {item.daTerm && (
-                            <SpeakButton id={`num_${item.id}`} text={item.daTerm} size="sm" />
-                          )}
+                            {item.daTerm && (
+                              <SpeakButton id={`num_${item.id}`} text={item.daTerm} size="sm" />
+                            )}
+                          </div>
                         </div>
-
-                        {item.daTerm && (
-                          <div className="mt-2 flex items-start gap-1.5 border-t border-zinc-200/60 pt-2 text-xs leading-snug text-teal-950/85 dark:border-zinc-800/80 dark:text-teal-200/90">
-                            <span className="mt-0.5 inline-flex shrink-0 items-center rounded bg-teal-100 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-teal-800 dark:bg-teal-950 dark:text-teal-300">
-                              DA
-                            </span>
-                            <span>{item.daTerm}</span>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
-            );
-          })}
+                      );
+                    })}
+                  </div>
+                </section>
+              );
+            })
+          )}
         </div>
 
         {/* Footer */}

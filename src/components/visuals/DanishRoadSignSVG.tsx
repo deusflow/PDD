@@ -147,6 +147,31 @@ export const DanishRoadSignSVG: React.FC<DanishRoadSignSVGProps> = ({
             <path d="M 64 42 L 77 48 L 67 59 Z" fill={DARK} />
           </WarningTriangle>
         );
+      case 'A13': // Farligt vejkryds (sidevej har ubetinget vigepligt)
+        return (
+          <WarningTriangle>
+            <path d="M 60 44 L 54 55 L 66 55 Z" fill={DARK} />
+            <line x1="60" y1="53" x2="60" y2="90" stroke={DARK} strokeWidth="6.5" strokeLinecap="round" />
+            <line x1="46" y1="73" x2="74" y2="73" stroke={DARK} strokeWidth="4.2" strokeLinecap="round" />
+          </WarningTriangle>
+        );
+      case 'A26': // Dyrevildt / Råvildt
+        return (
+          <WarningTriangle>
+            {/* Leaping deer silhouette */}
+            <path
+              d="M 41 81 L 47 73 L 55 71 L 64 66 L 69 57 L 74 56 L 72 60 L 68 62 L 66 71 L 75 82 L 71 83 L 64 75 L 54 76 L 47 85 L 44 84 L 49 77 L 43 82 Z"
+              fill={DARK}
+            />
+            {/* Antlers */}
+            <path
+              d="M 68 57 L 65 51 M 67 54 L 63 53 M 70 56 L 71 50"
+              stroke={DARK}
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+          </WarningTriangle>
+        );
       case 'A43': // Indsnævring af vej
         return (
           <WarningTriangle>

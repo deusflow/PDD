@@ -7,8 +7,21 @@ import {
 } from '../utils/speechUtils';
 
 type SpeechListener = (speakingId: string | null) => void;
+export type SpeechSpeed = 1 | 0.8;
+type SpeedListener = (speed: SpeechSpeed) => void;
 
+const SPEECH_SPEED_STORAGE_KEY = 'dk_pdd_speech_speed_v1';
 const MANIFEST_SET = new Set<string>(SPEECH_AUDIO_HASHES);
+
+function loadInitialSpeed(): SpeechSpeed {
+  try {
+    if (typeof localStorage === 'undefined') return 1;
+    const raw = localStorage.getItem(SPEECH_SPEED_STORAGE_KEY);
+    return raw === '0.8' ? 0.8 : 1;
+  } catch {
+    return 1;
+  }
+}
 
 interface QueueSegment {
   raw: string;
@@ -22,8 +35,10 @@ class DanishSpeechService {
   private audioEl: HTMLAudioElement | null = null;
   private pauseTimer: ReturnType<typeof setTimeout> | null = null;
   private sequenceToken = 0;
+  private speed: SpeechSpeed = loadInitialSpeed();
   private cachedVoices: SpeechSynthesisVoice[] = [];
   private listeners = new Set<SpeechListener>();
+  private speedListeners = new Set<SpeedListener>();
 
   constructor() {
     if (this.isSpeechSynthesisSupported()) {
@@ -74,6 +89,42 @@ class DanishSpeechService {
     this.listeners.add(listener);
     return () => {
       this.listeners.delete(listener);
+    };
+  }
+
+  public getSpeed(): SpeechSpeed {
+    return this.speed;
+  }
+
+  public setSpeed(next: SpeechSpeed): void {
+    const normalized: SpeechSpeed = next === 0.8 ? 0.8 : 1;
+    if (this.speed === normalized) return;
+    this.speed = normalized;
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(SPEECH_SPEED_STORAGE_KEY, String(normalized));
+      }
+    } catch {
+      // Ignore storage errors in restricted environments
+    }
+    if (this.audioEl) {
+      this.audioEl.playbackRate = normalized;
+    }
+    for (const listener of this.speedListeners) {
+      listener(this.speed);
+    }
+  }
+
+  public toggleSpeed(): SpeechSpeed {
+    const next: SpeechSpeed = this.speed === 1 ? 0.8 : 1;
+    this.setSpeed(next);
+    return next;
+  }
+
+  public subscribeSpeed(listener: SpeedListener): () => void {
+    this.speedListeners.add(listener);
+    return () => {
+      this.speedListeners.delete(listener);
     };
   }
 
@@ -153,7 +204,7 @@ class DanishSpeechService {
     const spoken = prepareDanishSpeechText(rawText) || rawText;
     const utterance = new SpeechSynthesisUtterance(spoken);
     utterance.lang = 'da-DK';
-    utterance.rate = 0.94;
+    utterance.rate = Number((0.94 * this.speed).toFixed(2));
     utterance.pitch = 1.0;
     const voice = this.getDanishVoice();
     if (voice) utterance.voice = voice;
@@ -275,6 +326,7 @@ class DanishSpeechService {
           audio.onended = null;
           audio.onerror = null;
           audio.src = seg.audioUrl;
+          audio.playbackRate = this.speed;
 
           audio.onended = () => {
             if (this.sequenceToken === token && this.currentId === id) {

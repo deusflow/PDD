@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import {
+  ArrowLeft,
   CheckCircle2,
   ExternalLink,
+  Layers,
   RotateCcw,
   Search,
   Signpost,
@@ -15,6 +17,7 @@ import { extractOrdnetLookupWords, getOrdnetUrl } from '../../utils/ordnet';
 import { BilingualText } from '../common/BilingualText';
 import { SpeakButton } from '../common/SpeakButton';
 import { TheoryBilingual } from '../common/TheoryBilingual';
+import { LessonFlashcards } from '../course/LessonFlashcards';
 import { DictionaryVisualThumbnail } from '../visuals/DictionaryVisualThumbnail';
 import { SignBlitzModal } from './SignBlitzModal';
 
@@ -23,6 +26,7 @@ interface DictionaryViewProps {
   languageMode: LanguageMode;
   initialCategory?: CategoryFilter;
   onCategoryChange?: (category: CategoryFilter) => void;
+  onOpenModule?: (moduleId: number) => void;
   onRecordEntryReview: (entryId: string, passed: boolean) => void;
 }
 
@@ -34,14 +38,17 @@ export const DictionaryView: React.FC<DictionaryViewProps> = ({
   languageMode,
   initialCategory = 'all',
   onCategoryChange,
+  onOpenModule,
   onRecordEntryReview,
 }) => {
-  const { pick, dictionary } = useUiLang();
+  const { pick, dictionary, modules } = useUiLang();
   const [query, setQuery] = useState('');
   const [customPhrase, setCustomPhrase] = useState('Anvisninger for færdslen');
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>(initialCategory);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [moduleFilter, setModuleFilter] = useState<number | 'all'>('all');
   const [isSignBlitzOpen, setIsSignBlitzOpen] = useState(false);
+  const [flashcardSetIds, setFlashcardSetIds] = useState<string[] | null>(null);
 
   React.useEffect(() => {
     setCategoryFilter(initialCategory);
@@ -55,6 +62,9 @@ export const DictionaryView: React.FC<DictionaryViewProps> = ({
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return dictionary.filter((entry) => {
+      if (moduleFilter !== 'all' && entry.moduleId !== moduleFilter) {
+        return false;
+      }
       if (categoryFilter === 'sign_kontrol') {
         if (entry.category !== 'sign' && entry.category !== 'kontrol') return false;
       } else if (categoryFilter !== 'all' && entry.category !== categoryFilter) {
@@ -75,7 +85,23 @@ export const DictionaryView: React.FC<DictionaryViewProps> = ({
         (entry.signCode?.toLowerCase().includes(q) ?? false)
       );
     });
-  }, [query, categoryFilter, statusFilter, srsMap, dictionary]);
+  }, [query, categoryFilter, statusFilter, moduleFilter, srsMap, dictionary]);
+
+  const handleStartFilteredFlashcards = () => {
+    if (filtered.length === 0) return;
+    const prioritized = [...filtered]
+      .sort((a, b) => {
+        const ba = getSRSRecord(srsMap, a.id).box;
+        const bb = getSRSRecord(srsMap, b.id).box;
+        if (ba === 1 && bb !== 1) return -1;
+        if (bb === 1 && ba !== 1) return 1;
+        return ba - bb;
+      })
+      .slice(0, 20)
+      .map((e) => e.id);
+    setFlashcardSetIds(prioritized);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const signCount = useMemo(
     () => dictionary.filter((entry) => entry.category === 'sign').length,
@@ -94,6 +120,37 @@ export const DictionaryView: React.FC<DictionaryViewProps> = ({
     }
     return { unknown, learning, mastered };
   }, [srsMap, dictionary]);
+
+  if (flashcardSetIds && flashcardSetIds.length > 0) {
+    return (
+      <div className="space-y-4 animate-fade-in">
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => setFlashcardSetIds(null)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3.5 py-2 text-xs font-semibold text-zinc-700 transition-colors hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>{pick('Назад к словарю', 'Назад до словника')}</span>
+          </button>
+        </div>
+
+        <LessonFlashcards
+          key={flashcardSetIds.join(',')}
+          moduleId={typeof moduleFilter === 'number' ? moduleFilter : 1}
+          entryIds={flashcardSetIds}
+          languageMode={languageMode}
+          persistDraft={false}
+          headerTitle={pick(
+            `3D-карточки по вашей выборке (${flashcardSetIds.length})`,
+            `3D-картки за вашою вибіркою (${flashcardSetIds.length})`
+          )}
+          onAnswer={onRecordEntryReview}
+          onComplete={() => setFlashcardSetIds(null)}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5 animate-fade-in">
@@ -115,7 +172,17 @@ export const DictionaryView: React.FC<DictionaryViewProps> = ({
               )}
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            {filtered.length > 0 && (
+              <button
+                type="button"
+                onClick={handleStartFilteredFlashcards}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3 py-2 text-xs font-bold text-teal-800 transition-colors hover:bg-teal-100 dark:border-teal-800 dark:bg-teal-950/50 dark:text-teal-300 dark:hover:bg-teal-900/50"
+              >
+                <Layers className="h-3.5 w-3.5" />
+                {pick('Учить карточками', 'Вчити картками')} ({Math.min(20, filtered.length)})
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setIsSignBlitzOpen(true)}
@@ -248,6 +315,36 @@ export const DictionaryView: React.FC<DictionaryViewProps> = ({
             ))}
           </div>
         </div>
+
+        {/* Module (Lesson 1..8) Filter Strip */}
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-zinc-200/70 pt-2.5 dark:border-zinc-800">
+          <button
+            type="button"
+            onClick={() => setModuleFilter('all')}
+            className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-all ${
+              moduleFilter === 'all'
+                ? 'border-teal-600 bg-teal-600 text-white dark:border-teal-500 dark:bg-teal-500'
+                : 'border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400'
+            }`}
+          >
+            {pick('Все уроки', 'Усі уроки')}
+          </button>
+          {modules.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => setModuleFilter(m.id)}
+              title={`${pick('Урок', 'Урок')} ${m.id}: ${m.titleRu}`}
+              className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-all ${
+                moduleFilter === m.id
+                  ? 'border-teal-600 bg-teal-600 text-white dark:border-teal-500 dark:bg-teal-500'
+                  : 'border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400'
+              }`}
+            >
+              {pick('Урок', 'Урок')} {m.id}
+            </button>
+          ))}
+        </div>
       </section>
 
       {/* Results Grid */}
@@ -281,7 +378,21 @@ export const DictionaryView: React.FC<DictionaryViewProps> = ({
                     <div className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
                       <span className="font-semibold text-zinc-700 dark:text-zinc-300">{catLabel}</span>
                       <span className="opacity-40">•</span>
-                      <span>{pick('Урок', 'Урок')} {entry.moduleId}</span>
+                      {onOpenModule ? (
+                        <button
+                          type="button"
+                          onClick={() => onOpenModule(entry.moduleId)}
+                          title={pick(
+                            `Открыть Урок ${entry.moduleId}`,
+                            `Відкрити Урок ${entry.moduleId}`
+                          )}
+                          className="font-medium text-teal-700 underline-offset-2 hover:underline dark:text-teal-400"
+                        >
+                          {pick('Урок', 'Урок')} {entry.moduleId}
+                        </button>
+                      ) : (
+                        <span>{pick('Урок', 'Урок')} {entry.moduleId}</span>
+                      )}
                     </div>
                     <div className="flex items-center gap-1.5">
                       <span
