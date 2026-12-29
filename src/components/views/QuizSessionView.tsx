@@ -167,6 +167,22 @@ export const QuizSessionView: React.FC<QuizSessionViewProps> = ({
   const [finished, setFinished] = useState(initialQuiz.finished);
   const [expandedSummaryId, setExpandedSummaryId] = useState<string | null>(null);
   const [summaryFilter, setSummaryFilter] = useState<'all' | 'failed'>('all');
+  const [format, setFormat] = useState<'checkbox' | 'janej'>(() => {
+    try {
+      return localStorage.getItem('dk_pdd_quiz_format_v1') === 'janej' ? 'janej' : 'checkbox';
+    } catch {
+      return 'checkbox';
+    }
+  });
+  const switchFormat = (f: 'checkbox' | 'janej') => {
+    setFormat(f);
+    setAnswers({});
+    try {
+      localStorage.setItem('dk_pdd_quiz_format_v1', f);
+    } catch {
+      // ignore
+    }
+  };
 
   const renderVisualForQuestion = (targetQ: TeoriQuestion, showRevealed: boolean) => {
     const { visual } = targetQ;
@@ -591,7 +607,10 @@ export const QuizSessionView: React.FC<QuizSessionViewProps> = ({
   const currentRecord = submittedRecord ?? getSRSRecord(srsMap, question.id);
   const boxMeta = BOX_META[currentRecord.box];
 
-  const allAnswered = question.subQuestions.every((sq) => answers[sq.id] !== undefined);
+  const allAnswered =
+    format === 'checkbox'
+      ? question.subQuestions.some((sq) => answers[sq.id] === true)
+      : question.subQuestions.every((sq) => answers[sq.id] !== undefined);
   const focusedSubIdx = question.subQuestions.findIndex((sq) => answers[sq.id] === undefined);
   const isSubmitted = submittedRecord !== null;
   const isQuestionPassed =
@@ -605,12 +624,19 @@ export const QuizSessionView: React.FC<QuizSessionViewProps> = ({
 
   const handleSubmit = () => {
     if (!allAnswered || isSubmitted) return;
-    const passed = question.subQuestions.every((sq) => answers[sq.id] === sq.correctAnswer);
+    let finalAnswers: Record<string, boolean | undefined> = answers;
+    if (format === 'checkbox') {
+      const eff: Record<string, boolean> = {};
+      for (const sq of question.subQuestions) eff[sq.id] = answers[sq.id] === true;
+      finalAnswers = eff;
+      setAnswers(eff);
+    }
+    const passed = question.subQuestions.every((sq) => finalAnswers[sq.id] === sq.correctAnswer);
     const nextRec = onRecordResult(question.id, passed);
     const subAnswers: Record<string, boolean> = {};
     for (const sq of question.subQuestions) {
-      if (typeof answers[sq.id] === 'boolean') {
-        subAnswers[sq.id] = answers[sq.id] as boolean;
+      if (typeof finalAnswers[sq.id] === 'boolean') {
+        subAnswers[sq.id] = finalAnswers[sq.id] as boolean;
       }
     }
     setSubmittedRecord(nextRec);
@@ -643,7 +669,15 @@ export const QuizSessionView: React.FC<QuizSessionViewProps> = ({
 
   keyHandlerRef.current = (e: KeyboardEvent) => {
     const k = e.key.toLowerCase();
-    if (!isSubmitted && focusedSubIdx !== -1) {
+    if (format === 'checkbox' && !isSubmitted && /^[1-4]$/.test(k)) {
+      const sq = question.subQuestions[Number(k) - 1];
+      if (sq) {
+        e.preventDefault();
+        setAnswers((prev) => ({ ...prev, [sq.id]: !prev[sq.id] }));
+      }
+      return;
+    }
+    if (format === 'janej' && !isSubmitted && focusedSubIdx !== -1) {
       if (k === '1' || k === 'j') {
         e.preventDefault();
         handleSelectAnswer(question.subQuestions[focusedSubIdx].id, true);
@@ -773,7 +807,24 @@ export const QuizSessionView: React.FC<QuizSessionViewProps> = ({
           </div>
 
           <div className="lg:col-span-5">
-            {/* Sub-questions (Ja / Nej) */}
+            {/* Format switch */}
+            <div className="mb-2 flex items-center justify-between gap-2 text-[11px]">
+              <span className="font-semibold text-zinc-600 dark:text-zinc-300">
+                {format === 'checkbox'
+                  ? pick('Vælg det eller de korrekte svar — отметьте ВСЕ верные (1–4)', 'Vælg det eller de korrekte svar — позначте ВСІ правильні (1–4)')
+                  : pick('Режим Ja / Nej по каждой строке', 'Режим Ja / Nej за кожним рядком')}
+              </span>
+              {!isSubmitted && (
+                <button
+                  type="button"
+                  onClick={() => switchFormat(format === 'checkbox' ? 'janej' : 'checkbox')}
+                  className="rounded-lg border border-zinc-200 bg-white px-2 py-1 font-semibold text-zinc-600 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300"
+                >
+                  {format === 'checkbox' ? 'Ja / Nej' : pick('Чекбоксы', 'Чекбокси')}
+                </button>
+              )}
+            </div>
+            {/* Sub-questions */}
             <div className="space-y-3">
           {question.subQuestions.map((sq, idx) => {
             const chosen = answers[sq.id];
@@ -811,7 +862,38 @@ export const QuizSessionView: React.FC<QuizSessionViewProps> = ({
                     <SpeakButton id={`sq_${sq.id}`} text={sq.da} />
                   </div>
 
-                  {/* Ja / Nej toggles */}
+                  {/* Ja / Nej toggles or dtp.fstyr.dk checkbox */}
+                  {format === 'checkbox' ? (
+                    <button
+                      type="button"
+                      disabled={isSubmitted}
+                      onClick={() => handleSelectAnswer(sq.id, !chosen)}
+                      className={`flex shrink-0 items-center gap-2 self-end rounded-xl border px-3 py-1.5 text-xs font-bold transition-all sm:self-start ${
+                        isSubmitted
+                          ? sq.correctAnswer
+                            ? 'border-emerald-600 bg-emerald-600 text-white'
+                            : chosen
+                              ? 'border-rose-600 bg-rose-600 text-white'
+                              : 'border-zinc-200 bg-zinc-100 text-zinc-400'
+                          : chosen
+                            ? 'border-teal-600 bg-teal-600 text-white'
+                            : 'border-zinc-300 bg-white text-zinc-700 hover:border-teal-400 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200'
+                      }`}
+                    >
+                      <span className="inline-flex h-4 w-4 items-center justify-center rounded border border-current text-[10px]">
+                        {isSubmitted ? (sq.correctAnswer ? '✓' : chosen ? '✗' : '') : chosen ? '✓' : ''}
+                      </span>
+                      <span>
+                        {isSubmitted
+                          ? sq.correctAnswer
+                            ? pick('Нужно было отметить', 'Треба було відмітити')
+                            : pick('Отмечать нельзя', 'Відмічати не можна')
+                          : chosen
+                            ? pick('Отмечено', 'Позначено')
+                            : pick('Отметить', 'Позначити')}
+                      </span>
+                    </button>
+                  ) : (
                   <div className="flex shrink-0 items-center gap-2 self-end sm:self-start">
                     {[
                       { val: true, da: 'Ja', ru: pick('Да', 'Так') },
@@ -850,6 +932,7 @@ export const QuizSessionView: React.FC<QuizSessionViewProps> = ({
                       );
                     })}
                   </div>
+                  )}
                 </div>
 
                 {/* Explanation shown after submission (always includes Russian in breakdown) */}

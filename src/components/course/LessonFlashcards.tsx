@@ -68,6 +68,22 @@ export const LessonFlashcards: React.FC<LessonFlashcardsProps> = ({
   const [retriedIds, setRetriedIds] = useState<Record<string, boolean>>(initialState.retriedIds);
   const [index, setIndex] = useState(initialState.index);
   const [flipped, setFlipped] = useState(false);
+  const [guess, setGuess] = useState<string | null>(null);
+
+  const recallOptions = useMemo(() => {
+    const cur = queue[index];
+    if (!cur) return [] as DictionaryEntry[];
+    const pool = DICTIONARY_ENTRIES.filter((d) => d.id !== cur.id && d.ru !== cur.ru);
+    const seed = cur.id.split('').reduce((a, c) => a + c.charCodeAt(0), 0);
+    const picks: DictionaryEntry[] = [];
+    for (let i = 0; i < pool.length && picks.length < 2; i += 1) {
+      const cand = pool[(seed * 7 + i * 13) % pool.length];
+      if (!picks.some((p) => p.id === cand.id)) picks.push(cand);
+    }
+    return [cur, ...picks].sort(
+      (a, b) => ((seed + a.id.length * 3) % 5) - ((seed + b.id.length * 3) % 5)
+    );
+  }, [queue, index]);
 
   useEffect(() => {
     if (!persistDraft || queue.length === 0) return;
@@ -110,6 +126,7 @@ export const LessonFlashcards: React.FC<LessonFlashcardsProps> = ({
 
     if (index + 1 < nextQueue.length) {
       setFlipped(false);
+      setGuess(null);
       setIndex((i) => i + 1);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
@@ -191,8 +208,37 @@ export const LessonFlashcards: React.FC<LessonFlashcardsProps> = ({
 
             <div className="flex items-center justify-center gap-1.5 text-xs text-zinc-400">
               <RotateCw className="h-3.5 w-3.5" />
-              <span>{pick('Нажмите на карточку, чтобы увидеть объяснение', 'Натисніть на картку, щоб побачити пояснення')}</span>
+              <span>{pick('Сначала выберите перевод ниже (активное вспоминание), затем переверните карточку', 'Спочатку оберіть переклад нижче (активне згадування), потім переверніть картку')}</span>
             </div>
+            {languageMode !== 'da_only' && (
+              <div
+                className="mt-3 grid gap-2"
+                onClick={(e) => e.stopPropagation()}
+              >
+                {recallOptions.map((opt) => {
+                  const chosen = guess === opt.id;
+                  const isRight = opt.id === card.id;
+                  let cls =
+                    'border-zinc-200 bg-white text-zinc-800 hover:border-teal-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100';
+                  if (guess) {
+                    if (isRight) cls = 'border-emerald-500 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200';
+                    else if (chosen) cls = 'border-rose-500 bg-rose-50 text-rose-900 dark:bg-rose-950/40 dark:text-rose-200';
+                    else cls = 'border-zinc-200 bg-zinc-50 text-zinc-400 dark:border-zinc-800 dark:bg-zinc-950';
+                  }
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      disabled={Boolean(guess)}
+                      onClick={() => setGuess(opt.id)}
+                      className={`rounded-xl border px-3 py-2 text-left text-xs font-medium transition-colors ${cls}`}
+                    >
+                      {opt.ru}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {/* Back face */}
