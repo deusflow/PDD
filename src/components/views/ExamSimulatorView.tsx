@@ -4,17 +4,20 @@ import {
   Award,
   BarChart3,
   Bookmark,
+  Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Clock,
   Flag,
   Flame,
+  LayoutGrid,
   Play,
   RotateCcw,
   Scale,
   ShieldAlert,
   Shuffle,
+  Square,
   Volume2,
   XCircle,
 } from 'lucide-react';
@@ -55,6 +58,7 @@ interface ExamSimulatorViewProps {
 }
 
 type ExamIntensity = 'realistic_random' | 'standard' | 'hardcore';
+type ExamAnswerFormat = 'checkbox' | 'janej';
 
 const EXAM_CONFIG: Record<ExamIntensity, { durationSec: number; passThreshold: number }> = {
   realistic_random: { durationSec: 25 * 60, passThreshold: 20 },
@@ -70,7 +74,41 @@ interface ExamDraft {
   secondsLeft: number;
   officialMode: boolean;
   examIntensity?: ExamIntensity;
+  answerFormat?: ExamAnswerFormat;
   savedAt: number;
+}
+
+function isTicketAnswered(
+  q: TeoriQuestion,
+  ans: Record<string, boolean | undefined>,
+  fmt: ExamAnswerFormat
+): boolean {
+  if (fmt === 'checkbox') {
+    return q.subQuestions.some((sq) => ans[sq.id] === true);
+  }
+  return q.subQuestions.every((sq) => ans[sq.id] !== undefined);
+}
+
+function isSubCorrect(
+  sq: TeoriQuestion['subQuestions'][number],
+  ans: Record<string, boolean | undefined>,
+  fmt: ExamAnswerFormat
+): boolean {
+  if (fmt === 'checkbox') {
+    return Boolean(ans[sq.id]) === sq.correctAnswer;
+  }
+  return ans[sq.id] === sq.correctAnswer;
+}
+
+function isTicketPassed(
+  q: TeoriQuestion,
+  ans: Record<string, boolean | undefined>,
+  fmt: ExamAnswerFormat
+): boolean {
+  if (fmt === 'checkbox' && !isTicketAnswered(q, ans, 'checkbox')) {
+    return false;
+  }
+  return q.subQuestions.every((sq) => isSubCorrect(sq, ans, fmt));
 }
 
 function buildFullTicketSequence(q: TeoriQuestion): string[] {
@@ -134,6 +172,10 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
   const [examIntensity, setExamIntensity] = useState<ExamIntensity>(
     () => initialAutoDraft?.draft.examIntensity ?? (autoStart ? 'standard' : 'realistic_random')
   );
+  const [answerFormat, setAnswerFormat] = useState<ExamAnswerFormat>(
+    () => initialAutoDraft?.draft.answerFormat ?? 'checkbox'
+  );
+  const [showOverviewGrid, setShowOverviewGrid] = useState(false);
   const [recentPoolIds, setRecentPoolIds] = useState<string[]>(() => loadRecentExamIds());
   const activeConfig = EXAM_CONFIG[examIntensity];
   const [examQuestions, setExamQuestions] = useState<TeoriQuestion[]>(() =>
@@ -182,10 +224,9 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
     ) => {
       clearExamDraft(draftKey);
       setPendingDraft(null);
+      setShowOverviewGrid(false);
       const results = questionsList.map((q) => {
-        const passed = q.subQuestions.every(
-          (sq) => currentAnswers[sq.id] === sq.correctAnswer
-        );
+        const passed = isTicketPassed(q, currentAnswers, answerFormat);
         return { questionId: q.id, passed };
       });
 
@@ -204,7 +245,7 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
       window.scrollTo({ top: 0, behavior: 'smooth' });
       onFinishExam(summary, results);
     },
-    [onFinishExam, activeConfig, draftKey]
+    [onFinishExam, activeConfig, draftKey, answerFormat]
   );
 
   useEffect(() => {
@@ -233,6 +274,7 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
         secondsLeft,
         officialMode,
         examIntensity,
+        answerFormat,
         savedAt: Date.now(),
       };
       localStorage.setItem(draftKey, JSON.stringify(payload));
@@ -249,6 +291,7 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
     secondsLeft,
     officialMode,
     examIntensity,
+    answerFormat,
   ]);
 
   useEffect(() => {
@@ -271,34 +314,47 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
       const currentQ = examQuestionsRef.current[currentIndex];
       const lowerKey = e.key.toLowerCase();
 
-      if ((e.key === '1' || lowerKey === 'j') && currentQ) {
-        const subIdx = currentQ.subQuestions.findIndex(
-          (sq) => answersRef.current[sq.id] === undefined
-        );
-        if (subIdx !== -1) {
-          e.preventDefault();
-          const targetSq = currentQ.subQuestions[subIdx];
-          setAnswers((prev) => ({ ...prev, [targetSq.id]: true }));
+      if (answerFormat === 'checkbox' && currentQ) {
+        if (['1', '2', '3', '4'].includes(e.key)) {
+          const optIdx = Number(e.key) - 1;
+          const targetSq = currentQ.subQuestions[optIdx];
+          if (targetSq) {
+            e.preventDefault();
+            setAnswers((prev) => ({
+              ...prev,
+              [targetSq.id]: !prev[targetSq.id],
+            }));
+          }
+          return;
         }
-        return;
-      }
+      } else {
+        if ((e.key === '1' || lowerKey === 'j') && currentQ) {
+          const subIdx = currentQ.subQuestions.findIndex(
+            (sq) => answersRef.current[sq.id] === undefined
+          );
+          if (subIdx !== -1) {
+            e.preventDefault();
+            const targetSq = currentQ.subQuestions[subIdx];
+            setAnswers((prev) => ({ ...prev, [targetSq.id]: true }));
+          }
+          return;
+        }
 
-      if ((e.key === '2' || lowerKey === 'n') && currentQ) {
-        const subIdx = currentQ.subQuestions.findIndex(
-          (sq) => answersRef.current[sq.id] === undefined
-        );
-        if (subIdx !== -1) {
-          e.preventDefault();
-          const targetSq = currentQ.subQuestions[subIdx];
-          setAnswers((prev) => ({ ...prev, [targetSq.id]: false }));
+        if ((e.key === '2' || lowerKey === 'n') && currentQ) {
+          const subIdx = currentQ.subQuestions.findIndex(
+            (sq) => answersRef.current[sq.id] === undefined
+          );
+          if (subIdx !== -1) {
+            e.preventDefault();
+            const targetSq = currentQ.subQuestions[subIdx];
+            setAnswers((prev) => ({ ...prev, [targetSq.id]: false }));
+          }
+          return;
         }
-        return;
       }
 
       if (e.key === 'Enter' && tag !== 'BUTTON' && currentQ) {
-        const allAnswered = currentQ.subQuestions.every(
-          (sq) => answersRef.current[sq.id] !== undefined
-        );
+        const allAnswered = isTicketAnswered(currentQ, answersRef.current, answerFormat);
         if (allAnswered && currentIndex + 1 < examQuestions.length) {
           e.preventDefault();
           goToQuestion(currentIndex + 1);
@@ -309,17 +365,17 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
       if (e.key === 'ArrowRight' && currentIndex + 1 < examQuestions.length) {
         e.preventDefault();
         goToQuestion(currentIndex + 1);
-      } else if (e.key === 'ArrowLeft' && !officialMode && currentIndex > 0) {
+      } else if (e.key === 'ArrowLeft' && currentIndex > 0) {
         e.preventDefault();
         goToQuestion(currentIndex - 1);
-      } else if (lowerKey === 'f' && !officialMode && currentQ) {
+      } else if (lowerKey === 'f' && currentQ) {
         e.preventDefault();
         toggleFlag(currentQ.id);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [phase, officialMode, currentIndex, examQuestions.length, toggleFlag]);
+  }, [phase, answerFormat, currentIndex, examQuestions.length, toggleFlag]);
 
   const goToQuestion = (nextIndex: number) => {
     setCurrentIndex(nextIndex);
@@ -399,6 +455,7 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
     setExpandedReviewId(null);
     setReviewFilter('all');
     setConfirmIncomplete(false);
+    setShowOverviewGrid(false);
     setPhase('active');
   };
 
@@ -407,6 +464,7 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
     const { draft, questions } = pendingDraft;
     setOfficialMode(Boolean(draft.officialMode));
     setExamIntensity(draft.examIntensity ?? 'standard');
+    setAnswerFormat(draft.answerFormat ?? 'checkbox');
     setExamQuestions(questions);
     setAnswers(draft.answers ?? {});
     setFlaggedIds(draft.flaggedIds ?? {});
@@ -416,6 +474,7 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
     setExpandedReviewId(null);
     setReviewFilter('all');
     setConfirmIncomplete(false);
+    setShowOverviewGrid(false);
     setPendingDraft(null);
     setPhase('active');
   };
@@ -426,9 +485,10 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
   };
 
   if (phase === 'intro') {
+    const draftFmt = pendingDraft?.draft.answerFormat ?? 'checkbox';
     const draftAnswered = pendingDraft
       ? pendingDraft.questions.filter((q) =>
-          q.subQuestions.every((sq) => pendingDraft.draft.answers[sq.id] !== undefined)
+          isTicketAnswered(q, pendingDraft.draft.answers, draftFmt)
         ).length
       : 0;
 
@@ -516,7 +576,7 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1 text-xs font-bold text-rose-700 dark:text-rose-300">
                   <Flame className="h-3.5 w-3.5" />
-                  {pick('Хардкор: ловушки', 'Хардкор: пастки')}
+                  {pick('Страшный: ловушки', 'Страшний: пастки')}
                 </span>
                 <span className="rounded-md bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-800 dark:bg-rose-950 dark:text-rose-300">
                   20:00 · ≥ 22/25
@@ -524,8 +584,8 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
               </div>
               <p className="mt-1 text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
                 {pick(
-                  'Жёсткий таймер: vigepligt, 5м/10м/12м парковки, Glatbane, 0,20‰, тоннель и ваши ошибки Box 1.',
-                  'Жорсткий таймер: vigepligt, паркування 5м/10м/12м, Glatbane, 0,20‰, тунель та ваші помилки Box 1.'
+                  'Жёстче реального экзамена: живые ловушки логики fstyr.dk & Drive4you, 4/4 галочки, C11,2, B11 на автобане и ошибки Box 1.',
+                  'Жорсткіше за реальний іспит: живі пастки логіки fstyr.dk & Drive4you, 4/4 галочки, C11,2, B11 на автобані та помилки Box 1.'
                 )}
               </p>
             </button>
@@ -579,12 +639,70 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
             </div>
           </div>
 
-          <div className="mt-5 space-y-2 rounded-2xl border border-amber-200/80 bg-amber-50/60 p-4 text-xs leading-relaxed text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
-            <div className="font-bold">{pick('Строгие правила оценки:', 'Суворі правила оцінювання:')}</div>
+          {/* Answer Format Selector: Official dtp.fstyr.dk Checkboxes vs Classic Ja/Nej */}
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-zinc-200/80 bg-zinc-50/70 p-3 dark:border-zinc-800 dark:bg-zinc-950/50">
+            <div className="text-xs">
+              <span className="font-bold text-zinc-900 dark:text-zinc-100">
+                {pick('Формат ответов:', 'Формат відповідей:')}
+              </span>{' '}
+              <span className="text-zinc-500 dark:text-zinc-400">
+                {answerFormat === 'checkbox'
+                  ? pick(
+                      'Чекбоксы 1-в-1 как на dtp.fstyr.dk («Vælg det eller de korrekte svar»)',
+                      'Чекбокси 1-в-1 як на dtp.fstyr.dk («Vælg det eller de korrekte svar»)'
+                    )
+                  : pick('Классические кнопки Ja / Nej на каждую строку', 'Класичні кнопки Ja / Nej на кожен рядок')}
+              </span>
+            </div>
+            <div className="inline-flex rounded-xl border border-zinc-200 bg-white p-0.5 text-xs dark:border-zinc-700 dark:bg-zinc-900">
+              <button
+                type="button"
+                onClick={() => setAnswerFormat('checkbox')}
+                className={`rounded-lg px-3 py-1 font-bold transition-all ${
+                  answerFormat === 'checkbox'
+                    ? 'bg-zinc-900 text-white shadow-sm dark:bg-zinc-100 dark:text-zinc-900'
+                    : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400'
+                }`}
+              >
+                {pick('☑ Чекбоксы fstyr.dk', '☑ Чекбокси fstyr.dk')}
+              </button>
+              <button
+                type="button"
+                onClick={() => setAnswerFormat('janej')}
+                className={`rounded-lg px-3 py-1 font-bold transition-all ${
+                  answerFormat === 'janej'
+                    ? 'bg-zinc-900 text-white shadow-sm dark:bg-zinc-100 dark:text-zinc-900'
+                    : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400'
+                }`}
+              >
+                Ja / Nej
+              </button>
+            </div>
+          </div>
+
+          <div className="mt-4 space-y-2 rounded-2xl border border-amber-200/80 bg-amber-50/60 p-4 text-xs leading-relaxed text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+            <div className="font-bold">{pick('Строгие правила оценки Færdselsstyrelsen:', 'Суворі правила оцінювання Færdselsstyrelsen:')}</div>
             <ul className="list-disc space-y-1 pl-4">
-              <li>{pick('В каждой ситуации 3–4 вопроса «Ja / Nej».', 'У кожній ситуації 3–4 питання «Ja / Nej».')}</li>
-              <li>{pick('Ошибка хотя бы в одном подпункте обнуляет весь вопрос (0 баллов).', 'Помилка хоча б в одному підпункті анулює все питання (0 балів).')}</li>
-              <li>{pick('Во время экзамена подсказки и разбор скрыты до завершения.', 'Під час іспиту підказки та розбір приховані до завершення.')}</li>
+              <li>
+                {answerFormat === 'checkbox'
+                  ? pick(
+                      'В каждом билете 3–4 варианта: ставьте галочки ТОЛЬКО у верных (верными могут быть 1, 2, 3 или все 4 из 4!).',
+                      'У кожному білеті 3–4 варіанти: ставте галочки ЛИШЕ біля правильних (правильними можуть бути 1, 2, 3 або всі 4 з 4!).'
+                    )
+                  : pick('В каждой ситуации 3–4 вопроса «Ja / Nej».', 'У кожній ситуації 3–4 питання «Ja / Nej».')}
+              </li>
+              <li>
+                {pick(
+                  'Лишняя или пропущенная галочка (или пустой билет без ответа) обнуляет весь билет (0 баллов).',
+                  'Зайва або пропущена галочка (чи порожній білет без відповіді) анулює весь білет (0 балів).'
+                )}
+              </li>
+              <li>
+                {pick(
+                  'Как и на цифровом dtp.fstyr.dk, вы можете свободно листать назад («Forrige»), откладывать («Gem til senere») и открывать обзор всех 25 вопросов.',
+                  'Як і на цифровому dtp.fstyr.dk, ви можете вільно гортати назад («Forrige»), відкладати («Gem til senere») та відкривати огляд усіх 25 питань.'
+                )}
+              </li>
               <li>
                 {pick('Все билеты с ошибками автоматически отправятся в ', 'Усі білети з помилками автоматично потраплять у ')}
                 <strong>Box 1</strong>
@@ -606,12 +724,12 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
               <Volume2 className={`mt-0.5 h-4 w-4 shrink-0 ${officialMode ? 'text-teal-600 dark:text-teal-400' : 'text-zinc-500'}`} />
               <div>
                 <div className="text-xs font-bold text-zinc-900 dark:text-zinc-100">
-                  {pick('Официальный режим Teoriprøven (строгий)', 'Офіційний режим Teoriprøven (суворий)')}
+                  {pick('Зал экзамена Færdselsstyrelsen (Kun DA + автоозвучка)', 'Зал іспиту Færdselsstyrelsen (Kun DA + автоозвучка)')}
                 </div>
                 <div className="mt-0.5 text-[11px] leading-relaxed text-zinc-600 dark:text-zinc-400">
                   {pick(
-                    'Автоматически зачитывает ситуацию на датском (da-DK) и отключает возврат на прошлые билеты — как на реальном экзамене.',
-                    'Автоматично зачитує ситуацію данською (da-DK) і вимикає повернення до попередніх білетів — як на реальному іспиті.'
+                    'Во время теста скрывает перевод (чистый датский экран) и автоматически зачитывает билет вслух (Læs højt) — в разборе перевод вернётся.',
+                    'Під час тесту приховує переклад (чистий данський екран) і автоматично зачитує білет уголос (Læs højt) — у розборі переклад повернеться.'
                   )}
                 </div>
               </div>
@@ -706,13 +824,13 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
 
   if (phase === 'review' && lastSummary) {
     const failedQuestions = examQuestions
-      .filter((q) => !q.subQuestions.every((sq) => answers[sq.id] === sq.correctAnswer))
+      .filter((q) => !isTicketPassed(q, answers, answerFormat))
       .map((q) => getQuestion(q));
 
     const moduleBreakdown = modules.map((mod) => {
       const qs = examQuestions.filter((q) => q.moduleId === mod.id);
       const passedCount = qs.filter((q) =>
-        q.subQuestions.every((sq) => answers[sq.id] === sq.correctAnswer)
+        isTicketPassed(q, answers, answerFormat)
       ).length;
       return { mod, total: qs.length, passedCount };
     }).filter((item) => item.total > 0);
@@ -898,7 +1016,7 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
           <div className="space-y-2.5">
             {examQuestions.map((rawQ, idx) => {
               const q = getQuestion(rawQ);
-              const passed = q.subQuestions.every((sq) => answers[sq.id] === sq.correctAnswer);
+              const passed = isTicketPassed(q, answers, answerFormat);
               if (reviewFilter === 'failed' && passed) return null;
               const isOpen =
                 (expandedReviewId === 'all_failed' && !passed) ||
@@ -907,7 +1025,7 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
                   expandedReviewId === null &&
                   idx ===
                     examQuestions.findIndex(
-                      (x) => !x.subQuestions.every((s) => answers[s.id] === s.correctAnswer)
+                      (x) => !isTicketPassed(x, answers, answerFormat)
                     ));
 
               return (
@@ -967,8 +1085,14 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
 
                       <div className="space-y-2">
                         {q.subQuestions.map((sq) => {
-                          const userAns = answers[sq.id];
-                          const ok = userAns === sq.correctAnswer;
+                          const ticketWasAnswered = isTicketAnswered(q, answers, answerFormat);
+                          const userAns =
+                            answerFormat === 'checkbox'
+                              ? ticketWasAnswered
+                                ? Boolean(answers[sq.id])
+                                : undefined
+                              : answers[sq.id];
+                          const ok = ticketWasAnswered && isSubCorrect(sq, answers, answerFormat);
                           return (
                             <div
                               key={sq.id}
@@ -990,8 +1114,9 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
                                 <div className="flex shrink-0 items-center gap-1.5">
                                   <SpeakButton id={`rev_sq_${sq.id}`} text={sq.da} />
                                   <span className="rounded-md bg-white px-2 py-0.5 text-[11px] font-bold text-zinc-800 dark:bg-zinc-900 dark:text-zinc-200">
-                                    {pick('Ответ', 'Відповідь')}: {userAns === undefined ? '—' : userAns ? 'Ja' : 'Nej'} •{' '}
-                                    {pick('Верно', 'Правильно')}: {sq.correctAnswer ? 'Ja' : 'Nej'}
+                                    {answerFormat === 'checkbox'
+                                      ? `${pick('Вы', 'Ви')}: ${userAns === undefined ? '—' : userAns ? '☑' : '☐'} • ${pick('Верно', 'Правильно')}: ${sq.correctAnswer ? '☑' : '☐'}`
+                                      : `${pick('Ответ', 'Відповідь')}: ${userAns === undefined ? '—' : userAns ? 'Ja' : 'Nej'} • ${pick('Верно', 'Правильно')}: ${sq.correctAnswer ? 'Ja' : 'Nej'}`}
                                   </span>
                                 </div>
                               </div>
@@ -1027,10 +1152,15 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
 
   // Active exam view
   const question = getQuestion(examQuestions[currentIndex]);
-  const focusedSubIdx = question.subQuestions.findIndex((sq) => answers[sq.id] === undefined);
+  const activeLangMode: LanguageMode = officialMode ? 'da_only' : languageMode;
+  const focusedSubIdx =
+    answerFormat === 'janej'
+      ? question.subQuestions.findIndex((sq) => answers[sq.id] === undefined)
+      : -1;
   const answeredCount = examQuestions.filter((q) =>
-    q.subQuestions.every((sq) => answers[sq.id] !== undefined)
+    isTicketAnswered(q, answers, answerFormat)
   ).length;
+  const flaggedCount = examQuestions.filter((q) => Boolean(flaggedIds[q.id])).length;
   const unansweredCount = examQuestions.length - answeredCount;
 
   const handleRequestFinish = () => {
@@ -1069,26 +1199,38 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
           </span>
         </div>
 
-        <div className="flex items-center gap-2 text-xs font-semibold text-zinc-600 dark:text-zinc-400">
+        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-zinc-600 dark:text-zinc-400">
           <span>
-            {pick('Вопрос', 'Питання')} {currentIndex + 1} {pick('из', 'із')} {examQuestions.length} • {pick('Заполнено', 'Заповнено')}: {answeredCount}/
-            {examQuestions.length}
+            {pick('Spørgsmål', 'Spørgsmål')} {currentIndex + 1} / {examQuestions.length} •{' '}
+            {pick('Отвечено', 'Відповідано')}: {answeredCount}/{examQuestions.length}
           </span>
-          {!officialMode && (
-            <button
-              type="button"
-              onClick={() => toggleFlag(question.id)}
-              title={pick('Отметить билет для перепроверки (клавиша F)', 'Позначити білет для перевірки (клавіша F)')}
-              className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold transition-colors ${
-                flaggedIds[question.id]
-                  ? 'border-amber-400 bg-amber-50 text-amber-800 dark:border-amber-600 dark:bg-amber-950/60 dark:text-amber-300'
-                  : 'border-zinc-200 bg-zinc-50 text-zinc-600 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'
-              }`}
-            >
-              <Bookmark className={`h-3 w-3 ${flaggedIds[question.id] ? 'fill-current' : ''}`} />
-              {flaggedIds[question.id] ? pick('Отмечен', 'Позначено') : pick('На проверку', 'На перевірку')}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => toggleFlag(question.id)}
+            title={pick('Gem til senere — отложить на проверку (клавиша F)', 'Gem til senere — відкласти на перевірку (клавіша F)')}
+            className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold transition-colors ${
+              flaggedIds[question.id]
+                ? 'border-amber-400 bg-amber-50 text-amber-800 dark:border-amber-600 dark:bg-amber-950/60 dark:text-amber-300'
+                : 'border-zinc-200 bg-zinc-50 text-zinc-600 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'
+            }`}
+          >
+            <Bookmark className={`h-3 w-3 ${flaggedIds[question.id] ? 'fill-current' : ''}`} />
+            {flaggedIds[question.id]
+              ? pick('Gemt (Отложен)', 'Gemt (Відкладено)')
+              : pick('Gem til senere', 'Gem til senere')}
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowOverviewGrid((v) => !v)}
+            className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold transition-colors ${
+              showOverviewGrid
+                ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900'
+                : 'border-zinc-200 bg-zinc-50 text-zinc-600 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'
+            }`}
+          >
+            <LayoutGrid className="h-3 w-3" />
+            <span>{pick('Spørgsmålsoversigt', 'Spørgsmålsoversigt')}</span>
+          </button>
         </div>
 
         <button
@@ -1097,9 +1239,59 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
           className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-1.5 text-xs font-bold text-white transition-colors hover:bg-rose-500"
         >
           <Flag className="h-3.5 w-3.5" />
-          {pick('Завершить', 'Завершити')}
+          {pick('Afslut prøve', 'Afslut prøve')}
         </button>
       </div>
+
+      {showOverviewGrid && (
+        <div className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm animate-fade-in dark:border-zinc-800 dark:bg-zinc-900">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="font-bold text-zinc-900 dark:text-zinc-100">
+              {pick('Spørgsmålsoversigt (Обзор всех 25 вопросов)', 'Spørgsmålsoversigt (Огляд усіх 25 питань)')}
+            </span>
+            <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold">
+              <span className="text-emerald-700 dark:text-emerald-300">
+                ● {pick('Besvaret (Отвечено)', 'Besvaret (Відповідано)')}: {answeredCount}
+              </span>
+              <span className="text-zinc-500 dark:text-zinc-400">
+                ○ {pick('Ikke besvaret (Пусто)', 'Ikke besvaret (Порожньо)')}: {unansweredCount}
+              </span>
+              <span className="text-amber-700 dark:text-amber-300">
+                ★ {pick('Gemte (Отложено)', 'Gemte (Відкладено)')}: {flaggedCount}
+              </span>
+            </div>
+          </div>
+          <div className="grid grid-cols-5 gap-2 sm:grid-cols-10 lg:grid-cols-13">
+            {examQuestions.map((q, idx) => {
+              const done = isTicketAnswered(q, answers, answerFormat);
+              const flagged = Boolean(flaggedIds[q.id]);
+              const active = idx === currentIndex;
+              return (
+                <button
+                  key={q.id}
+                  type="button"
+                  onClick={() => {
+                    goToQuestion(idx);
+                    setShowOverviewGrid(false);
+                  }}
+                  className={`flex h-9 items-center justify-center gap-1 rounded-xl border text-xs font-bold transition-all ${
+                    active
+                      ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900'
+                      : flagged
+                        ? 'border-amber-400 bg-amber-50 text-amber-900 dark:border-amber-600 dark:bg-amber-950/60 dark:text-amber-200'
+                        : done
+                          ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-300'
+                          : 'border-zinc-200 bg-zinc-50 text-zinc-600 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400'
+                  }`}
+                >
+                  <span>{idx + 1}</span>
+                  {flagged && <Bookmark className="h-3 w-3 fill-current text-amber-500" />}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {confirmIncomplete && unansweredCount > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
@@ -1131,33 +1323,23 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
       {/* Question Number Strip */}
       <div className="flex flex-wrap items-center gap-1">
         {examQuestions.map((q, idx) => {
-          const isComplete = q.subQuestions.every((sq) => answers[sq.id] !== undefined);
+          const isComplete = isTicketAnswered(q, answers, answerFormat);
           const isCurrent = idx === currentIndex;
           const isFlagged = Boolean(flaggedIds[q.id]);
-          const lockedBack = officialMode && idx < currentIndex;
           return (
             <button
               key={q.id}
               type="button"
-              disabled={lockedBack}
               onClick={() => goToQuestion(idx)}
-              title={
-                lockedBack
-                  ? pick('В официальном режиме возврат назад отключён', 'В офіційному режимі повернення назад вимкнено')
-                  : isFlagged
-                    ? pick('Отмечен для проверки', 'Позначено для перевірки')
-                    : undefined
-              }
+              title={isFlagged ? pick('Gemt til senere (Отложен)', 'Gemt til senere (Відкладено)') : undefined}
               className={`relative h-7 min-w-[28px] rounded-lg border text-[11px] font-bold transition-all ${
-                lockedBack
-                  ? 'cursor-not-allowed border-zinc-200/50 bg-zinc-100/70 text-zinc-400 opacity-60 dark:border-zinc-800/60 dark:bg-zinc-900/40'
-                  : isCurrent
-                    ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900'
-                    : isFlagged
-                      ? 'border-amber-400 bg-amber-50 text-amber-900 dark:border-amber-600 dark:bg-amber-950/60 dark:text-amber-200'
-                      : isComplete
-                        ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-300'
-                        : 'border-zinc-200 bg-white text-zinc-500 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400'
+                isCurrent
+                  ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900'
+                  : isFlagged
+                    ? 'border-amber-400 bg-amber-50 text-amber-900 dark:border-amber-600 dark:bg-amber-950/60 dark:text-amber-200'
+                    : isComplete
+                      ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-300'
+                      : 'border-zinc-200 bg-white text-zinc-500 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400'
               }`}
             >
               {idx + 1}
@@ -1169,7 +1351,7 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
         })}
         {officialMode && (
           <span className="ml-2 rounded-lg bg-teal-50 px-2 py-1 text-[10px] font-semibold text-teal-700 dark:bg-teal-950/60 dark:text-teal-300">
-            {pick('Официальный режим · без возврата назад', 'Офіційний режим · без повернення назад')}
+            {pick('Kun DA · Læs højt', 'Kun DA · Læs højt')}
           </span>
         )}
       </div>
@@ -1184,7 +1366,7 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
               <BilingualText
                 da={question.situationDa}
                 ru={question.situationRu}
-                mode={languageMode}
+                mode={activeLangMode}
                 daClassName="text-sm sm:text-base"
                 ruClassName="text-xs sm:text-sm"
               />
@@ -1193,7 +1375,7 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
                   id={`ex_all_${question.id}`}
                   text={question.situationDa}
                   sequence={buildFullTicketSequence(question)}
-                  label={pick('Озвучить билет', 'Озвучити білет')}
+                  label="Læs højt"
                 />
                 <SpeakButton id={`ex_sit_${question.id}`} text={question.situationDa} />
               </div>
@@ -1201,10 +1383,77 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
           </div>
 
           <div className="lg:col-span-5">
+            {answerFormat === 'checkbox' && (
+              <div className="mb-2.5 flex items-center justify-between text-xs font-semibold text-zinc-600 dark:text-zinc-400">
+                <span>Vælg det eller de korrekte svar</span>
+                {activeLangMode !== 'da_only' && (
+                  <span className="text-[11px] text-zinc-400 dark:text-zinc-500">
+                    {pick('от 1 до всех верных', 'від 1 до всіх правильних')}
+                  </span>
+                )}
+              </div>
+            )}
             <div className="space-y-2.5">
           {question.subQuestions.map((sq, idx) => {
             const chosen = answers[sq.id];
+            const isChecked = Boolean(chosen);
             const isFocused = idx === focusedSubIdx;
+
+            if (answerFormat === 'checkbox') {
+              return (
+                <div
+                  key={sq.id}
+                  onClick={() =>
+                    setAnswers((prev) => ({
+                      ...prev,
+                      [sq.id]: !prev[sq.id],
+                    }))
+                  }
+                  role="checkbox"
+                  aria-checked={isChecked}
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === ' ' || e.key === 'Enter') {
+                      e.preventDefault();
+                      setAnswers((prev) => ({
+                        ...prev,
+                        [sq.id]: !prev[sq.id],
+                      }));
+                    }
+                  }}
+                  className={`flex cursor-pointer items-start justify-between gap-3 rounded-2xl border p-3.5 transition-all select-none ${
+                    isChecked
+                      ? 'border-sky-700 bg-sky-50/90 shadow-sm ring-1 ring-sky-700/30 dark:border-sky-400 dark:bg-sky-950/45'
+                      : 'border-zinc-200 bg-white hover:border-zinc-300 hover:bg-zinc-50/70 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-700'
+                  }`}
+                >
+                  <div className="flex min-w-0 flex-1 items-start gap-3">
+                    <span
+                      className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors ${
+                        isChecked
+                          ? 'border-sky-800 bg-sky-800 text-white dark:border-sky-400 dark:bg-sky-400 dark:text-zinc-950'
+                          : 'border-zinc-300 bg-white text-transparent dark:border-zinc-600 dark:bg-zinc-800'
+                      }`}
+                    >
+                      {isChecked ? <Check className="h-3.5 w-3.5 stroke-[3]" /> : <Square className="h-3.5 w-3.5 opacity-0" />}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <BilingualText
+                        da={sq.da}
+                        ru={sq.ru}
+                        mode={activeLangMode}
+                        daClassName="text-sm"
+                        ruClassName="text-xs"
+                      />
+                    </div>
+                  </div>
+                  <div onClick={(e) => e.stopPropagation()} className="shrink-0">
+                    <SpeakButton id={`ex_sq_${sq.id}`} text={sq.da} />
+                  </div>
+                </div>
+              );
+            }
+
             return (
               <div
                 key={sq.id}
@@ -1222,7 +1471,7 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
                     <BilingualText
                       da={sq.da}
                       ru={sq.ru}
-                      mode={languageMode}
+                      mode={activeLangMode}
                       daClassName="text-sm"
                       ruClassName="text-xs"
                     />
@@ -1258,12 +1507,12 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
         <div className="mt-5 flex items-center justify-between gap-3">
           <button
             type="button"
-            disabled={currentIndex === 0 || officialMode}
+            disabled={currentIndex === 0}
             onClick={() => goToQuestion(Math.max(0, currentIndex - 1))}
             className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 px-3.5 py-2 text-xs font-semibold text-zinc-700 transition-colors hover:bg-zinc-50 disabled:opacity-35 dark:border-zinc-800 dark:text-zinc-300"
           >
             <ChevronLeft className="h-4 w-4" />
-            {pick('Предыдущий', 'Попередній')}
+            {pick('← Forrige (Назад)', '← Forrige (Назад)')}
           </button>
 
           {currentIndex + 1 < examQuestions.length ? (
@@ -1272,7 +1521,7 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
               onClick={() => goToQuestion(Math.min(examQuestions.length - 1, currentIndex + 1))}
               className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-5 py-2 text-xs font-bold text-white transition-colors hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900"
             >
-              {pick('Следующий', 'Наступний')}
+              {pick('Næste (Далее) →', 'Næste (Далі) →')}
               <ChevronRight className="h-4 w-4" />
             </button>
           ) : (
@@ -1281,13 +1530,21 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
               onClick={handleRequestFinish}
               className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-5 py-2 text-xs font-bold text-white transition-colors hover:bg-emerald-500"
             >
-              {pick('Сдать экзамен', 'Скласти іспит')} ({answeredCount}/{examQuestions.length})
+              {pick('Afslut prøve', 'Afslut prøve')} ({answeredCount}/{examQuestions.length})
               <CheckCircle2 className="h-4 w-4" />
             </button>
           )}
         </div>
         <p className="mt-2.5 text-center text-[11px] text-zinc-400 dark:text-zinc-500">
-          {pick('Клавиатура:', 'Клавіатура:')} 1 / J = Ja · 2 / N = Nej {!officialMode ? pick('· F = На проверку ', '· F = На перевірку ') : ''}· → / Enter = {pick('Далее', 'Далі')}
+          {answerFormat === 'checkbox'
+            ? pick(
+                'Клавиатура: 1–4 = галочки · F = Gem til senere · ← / → / Enter = навигация',
+                'Клавіатура: 1–4 = галочки · F = Gem til senere · ← / → / Enter = навігація'
+              )
+            : pick(
+                'Клавиатура: 1 / J = Ja · 2 / N = Nej · F = Gem til senere · ← / → / Enter = навигация',
+                'Клавіатура: 1 / J = Ja · 2 / N = Nej · F = Gem til senere · ← / → / Enter = навігація'
+              )}
         </p>
           </div>
         </div>

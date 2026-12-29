@@ -1501,6 +1501,38 @@ export const DriverPOVSceneSVG: React.FC<DriverPOVSceneSVGProps> = ({
           </CockpitFrame>
         );
 
+      case 'pov_lovtekst_official':
+        return (
+          <g>
+            <defs>
+              <pattern id={`${uid}_fstyrDiag`} width="8" height="8" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+                <line x1="0" y1="0" x2="0" y2="8" stroke="#BAE6FD" strokeWidth="3.2" />
+              </pattern>
+            </defs>
+            <rect x="0" y="0" width="460" height="250" fill="#E0F2FE" />
+            <rect x="0" y="0" width="460" height="250" fill={`url(#${uid}_fstyrDiag)`} opacity="0.55" />
+            {/* Stylized geometric ribbons + monitor matching official dtp.fstyr.dk ! § ? banner */}
+            <polygon points="0,68 92,68 74,112 0,112" fill="#7DD3FC" opacity="0.85" />
+            <polygon points="108,150 156,150 138,202 90,202" fill="#7DD3FC" opacity="0.85" />
+            <polygon points="410,60 460,60 460,118 392,118" fill="#38BDF8" opacity="0.7" />
+            <polygon points="88,46 218,46 186,154 56,154" fill="#0C4A6E" />
+            <polygon points="48,148 188,148 184,158 44,158" fill="#075985" />
+            {/* Three interlocking badges: ! (amber), § (deep blue), ? (teal-blue) */}
+            <circle cx="246" cy="145" r="34" fill="#F59E0B" />
+            <text x="246" y="160" textAnchor="middle" fill="#FFFFFF" fontSize="44" fontWeight="900">
+              !
+            </text>
+            <circle cx="348" cy="145" r="31" fill="#0369A1" />
+            <text x="348" y="159" textAnchor="middle" fill="#FFFFFF" fontSize="38" fontWeight="900">
+              ?
+            </text>
+            <circle cx="298" cy="145" r="39" fill="#0C4A6E" />
+            <text x="298" y="160" textAnchor="middle" fill="#FFFFFF" fontSize="44" fontWeight="900">
+              §
+            </text>
+          </g>
+        );
+
       case 'pov_school_roadmap':
       default:
         return (

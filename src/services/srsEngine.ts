@@ -402,14 +402,22 @@ export function buildHardcoreExamQuestions(
     }
 
     if (HARDCORE_TRAP_MODULES.has(q.moduleId)) {
-      weight += 30;
+      weight += 25;
     }
     if (/_2[1-5]$/.test(q.id)) {
-      weight += 20;
+      weight += 18;
+    }
+    // Prioritize verified dtp.fstyr.dk & Drive4you real-exam logic traps + multi-true / 4-option tickets
+    if (/_3[1-7]_a$/.test(q.id)) {
+      weight += 38;
+    }
+    const trueSubs = q.subQuestions.filter((sq) => sq.correctAnswer).length;
+    if (q.subQuestions.length === 4 && (trueSubs >= 3 || trueSubs === 1)) {
+      weight += 16;
     }
 
     // Add bounded jitter for variety between attempts while keeping priority tiers meaningful
-    weight += Math.random() * 18;
+    weight += Math.random() * 24;
     return { q, weight };
   });
 

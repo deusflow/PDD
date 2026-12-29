@@ -74,6 +74,17 @@ export const DanishRoadSignSVG: React.FC<DanishRoadSignSVGProps> = ({
             <line x1="46" y1="73" x2="74" y2="73" stroke={DARK} strokeWidth="4.2" strokeLinecap="round" />
           </WarningTriangle>
         );
+      case 'A18': // Modkørende færdsel (ensretning ophører)
+        return (
+          <WarningTriangle>
+            {/* Left downward arrow */}
+            <line x1="51" y1="49" x2="51" y2="83" stroke={DARK} strokeWidth="5.2" strokeLinecap="round" />
+            <path d="M 44 76 L 51 89 L 58 76 Z" fill={DARK} />
+            {/* Right upward arrow */}
+            <line x1="69" y1="87" x2="69" y2="53" stroke={DARK} strokeWidth="5.2" strokeLinecap="round" />
+            <path d="M 62 60 L 69 47 L 76 60 Z" fill={DARK} />
+          </WarningTriangle>
+        );
       case 'A19': // Lyssignal
         return (
           <WarningTriangle>
@@ -187,6 +198,25 @@ export const DanishRoadSignSVG: React.FC<DanishRoadSignSVGProps> = ({
             <path d="M 41 85 L 49 89 L 38 91 Z" fill={DARK} />
           </WarningTriangle>
         );
+      case 'A72': // Jernbaneoverkørsel uden bomme (damplokomotiv)
+        return (
+          <WarningTriangle>
+            {/* Steam puffs */}
+            <circle cx="53" cy="51" r="2.6" fill={DARK} />
+            <circle cx="59" cy="48" r="3.2" fill={DARK} />
+            {/* Smokestack + boiler + cab */}
+            <rect x="48" y="55" width="5" height="9" rx="1" fill={DARK} />
+            <rect x="45" y="63" width="21" height="14" rx="2" fill={DARK} />
+            <rect x="64" y="57" width="12" height="20" rx="1.5" fill={DARK} />
+            <rect x="67" y="60" width="6" height="5.5" rx="1" fill="#FFFFFF" />
+            {/* Cowcatcher + wheels + rail */}
+            <path d="M 45 77 L 39 84 L 46 84 Z" fill={DARK} />
+            <circle cx="50" cy="82" r="4.5" fill={DARK} />
+            <circle cx="60" cy="82" r="4.5" fill={DARK} />
+            <circle cx="71" cy="82" r="4.5" fill={DARK} />
+            <line x1="39" y1="87.5" x2="79" y2="87.5" stroke={DARK} strokeWidth="2.5" strokeLinecap="round" />
+          </WarningTriangle>
+        );
       case 'A99': // Anden fare
         return (
           <WarningTriangle>
@@ -288,6 +318,20 @@ export const DanishRoadSignSVG: React.FC<DanishRoadSignSVGProps> = ({
         );
 
       // --- C: Prohibition ---
+      case 'C11-left': // Venstresving forbudt (forbyder også U-vending!)
+        return (
+          <ProhibitionCircle>
+            <path
+              d="M 72 86 L 72 56 Q 72 44 60 44 L 45 44"
+              fill="none"
+              stroke={DARK}
+              strokeWidth="9.5"
+              strokeLinecap="round"
+            />
+            <path d="M 50 32 L 32 44 L 50 56 Z" fill={DARK} />
+            <line x1="27" y1="27" x2="93" y2="93" stroke={RED} strokeWidth="10" strokeLinecap="round" />
+          </ProhibitionCircle>
+        );
       case 'C19': // Indkørsel forbudt
         return (
           <g>
@@ -437,7 +481,37 @@ export const DanishRoadSignSVG: React.FC<DanishRoadSignSVGProps> = ({
           </MandatoryCircle>
         );
 
+      case 'D55-50': // Mindste hastighed (50 km/t)
+        return (
+          <MandatoryCircle>
+            <text x="60" y="74" textAnchor="middle" fill="#FFFFFF" fontSize="42" fontWeight="800">
+              50
+            </text>
+          </MandatoryCircle>
+        );
+
       // --- E: Information ---
+      case 'E16-merge': // E 16,3 Vognbaneforløb med sammenfletning
+        return (
+          <g>
+            <rect x="12" y="12" width="96" height="96" rx="8" fill={BLUE} />
+            <rect x="15" y="15" width="90" height="90" rx="6" fill="none" stroke="#FFFFFF" strokeWidth="2" />
+            {/* Left lane straight arrow */}
+            <line x1="36" y1="92" x2="36" y2="39" stroke="#FFFFFF" strokeWidth="7.5" strokeLinecap="round" />
+            <path d="M 27 44 L 36 27 L 45 44 Z" fill="#FFFFFF" />
+            {/* Middle lane straight arrow */}
+            <line x1="63" y1="92" x2="63" y2="39" stroke="#FFFFFF" strokeWidth="7.5" strokeLinecap="round" />
+            <path d="M 54 44 L 63 27 L 72 44 Z" fill="#FFFFFF" />
+            {/* Right lane curving smoothly into middle arrow without arrowhead (sammenfletning!) */}
+            <path
+              d="M 86 92 L 86 73 C 86 58 63 58 63 45"
+              fill="none"
+              stroke="#FFFFFF"
+              strokeWidth="7.5"
+              strokeLinecap="round"
+            />
+          </g>
+        );
       case 'E17': // Fodgængerfelt
         return (
           <g>

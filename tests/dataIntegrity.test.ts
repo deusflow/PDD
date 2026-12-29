@@ -20,8 +20,8 @@ function extractHotspotIds(): Set<string> {
   return new Set(Array.from(matches, (m) => m[1]));
 }
 
-test('QUESTIONS_BANK has 280 unique questions evenly distributed across modules 1..8 with balanced Ja/Nej', () => {
-  assert.equal(QUESTIONS_BANK.length, 280);
+test('QUESTIONS_BANK has 296 unique questions evenly distributed across modules 1..8 with balanced Ja/Nej', () => {
+  assert.equal(QUESTIONS_BANK.length, 296);
   const qIds = new Set<string>();
   const sqIds = new Set<string>();
   const counts = new Map<number, number>();
@@ -37,6 +37,10 @@ test('QUESTIONS_BANK has 280 unique questions evenly distributed across modules 
     assert.ok(q.situationRu.trim().length > 0);
     assert.ok(q.lawReference.trim().length > 0);
     assert.ok(q.subQuestions.length >= 3 && q.subQuestions.length <= 4);
+    assert.ok(
+      q.subQuestions.some((sq) => sq.correctAnswer),
+      `Question ${q.id} has 0 true subQuestions (invalid for dtp.fstyr.dk checkbox grading)`
+    );
 
     for (const sq of q.subQuestions) {
       assert.ok(!sqIds.has(sq.id), `Duplicate subQuestion id: ${sq.id}`);
@@ -72,7 +76,7 @@ test('QUESTIONS_BANK has 280 unique questions evenly distributed across modules 
   );
 
   for (let m = 1; m <= 8; m += 1) {
-    assert.equal(counts.get(m), 35, `Expected 35 questions in module ${m}`);
+    assert.equal(counts.get(m), 37, `Expected 37 questions in module ${m}`);
   }
 
   const trueRatio = trueCount / (trueCount + falseCount);

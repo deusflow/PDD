@@ -279,6 +279,7 @@ export const MODULES_DATA: ModuleInfo[] = [
         visual: {
           kind: 'pov',
           presetId: 'pov_glass_wiper_exhaust',
+          imageSrc: './images/rules/rainy-windshield.jpg',
           maneuverBadge: 'Вид водителя: чистое стекло, омыватель (sprinklervæske) и исправный выхлоп',
         },
       },
@@ -718,6 +719,7 @@ export const MODULES_DATA: ModuleInfo[] = [
         visual: {
           kind: 'pov',
           presetId: 'pov_curb_departure',
+          imageSrc: './images/rules/curb-departure-cyclist.jpg',
           maneuverBadge: 'Вид водителя: отъезд от правого бордюра — пропустите поток и велосипедиста',
         },
       },
@@ -793,14 +795,14 @@ export const MODULES_DATA: ModuleInfo[] = [
         whyRu: 'В Дании много дорожных знаков, но форма и цвет сразу раскрывают значение каждого знака: красный треугольник предупреждает, красный круг запрещает, а синий круг предписывает.',
         whyDa: 'I Danmark findes der mange færdselstavler, men form og farve afslører straks betydningen af ethvert skilt: rød trekant advarer, rød cirkel forbyder, og blå cirkel påbyder.',
         pointsRu: [
-          'A (красный треугольник) = предупреждение (ставятся за 150–250 м на трассе); B = знаки приоритета (треугольник B11 остриём вниз уникален, чтобы узнавать даже в снегу!).',
-          'C (круг с красной каймой) = ЗАПРЕТ (скорость C55, обгон C51, въезд C19, остановка C61/C62) — внимание: C51 и C55 НЕ отменяются на перекрёстке, они действуют до знака отмены (C53/C56/C59) или смены зоны!',
-          'D (синий КРУГ) = строгое ПРЕДПИСАНИЕ («ехать только туда», напр. D11, D15 объезд островка). E (синий КВАДРАТ) = информация или Зона (E19 односторонняя, E55 город, E68 зона).',
+          'A (красный треугольник) = предупреждение (ставятся за 150–250 м на трассе, НО знак A 18 «Двустороннее движение ↓↑» ставится прямо там, где заканчивается односторонняя улица!); B = приоритет (B11 остриём вниз).',
+          'C (круг с красной каймой) = ЗАПРЕТ (C55, C51, C19, C61/C62) — внимание: C51 и C55 НЕ отменяются перекрёстком, а знак C 11,2 («Поворот налево запрещён») в Дании АВТОМАТИЧЕСКИ запрещает и разворот (U-vending)!',
+          'D (синий КРУГ) = строгое ПРЕДПИСАНИЕ (D11 направление, D15 объезд островка, D55 обязательная МИНИМАЛЬНАЯ скорость!). E (синий КВАДРАТ) = информация или Зона (E16,3 слияние, E19 односторонняя, E55 город, E68 зона).',
         ],
         pointsDa: [
-          'A (rød trekant) = advarselstavler (opsættes typisk 150–250 m før faren på landevej); B = vigepligtstavler (trekant B11 med spidsen nedad har unik form, så den genkendes selv i sne!).',
-          'C (rund tavle med rød kant) = FORBUD (hastighed C55, overhaling C51, indkørsel C19, standsning/parkering C61/C62) — bemærk: C51 og C55 ophæves IKKE ved et vejkryds, men gælder til ophørstavle (C53/C56/C59) eller ny zone!',
-          'D (blå CIRKEL) = strengt PÅBUD («du skal køre den vej», fx D11 og D15 påbudt passage). E (blåt KVADRAT) = oplysning eller zone (E19 ensrettet, E55 tættere bebygget område, E68 zone).',
+          'A (rød trekant) = advarselstavler (opsættes typisk 150–250 m før faren på landevej, MEN A 18 «Modkørende færdsel ↓↑» står lige der, hvor ensretningen ophører!); B = vigepligtstavler (trekant B11 med spidsen nedad).',
+          'C (rund tavle med rød kant) = FORBUD (C55, C51, C19, C61/C62) — bemærk: C51 og C55 ophæves IKKE ved et kryds, og C 11,2 («Venstresving forbudt») forbyder i Danmark AUTOMATISK også vending (U-vending)!',
+          'D (blå CIRKEL) = strengt PÅBUD (fx D11 kørselsretning, D15 passage og D55 påbudt MINDSTE hastighed!). E (blåt KVADRAT) = oplysning eller zone (E16,3 vognbaneforløb med sammenfletning, E19 ensrettet, E55 byzone, E68 zone).',
         ],
         trapRu: 'Главная ловушка знака C51 («Обгон запрещён»): он запрещает обгон 4-колёсных машин и тракторов, но ДВУХКОЛЁСНЫЕ велосипеды и мопеды-30 под C51 обгонять МОЖНО (если не пересекаете сплошную)!',
         trapDa: 'Den største fælde ved tavle C51 («Overhaling forbudt»): den forbyder overhaling af 4-hjulede biler og traktorer, men TOHJULEDE cykler og små knallert 30 må GERNE overhales under C51 (hvis du ikke krydser spærrelinje)!',
@@ -1577,7 +1579,8 @@ export const MODULES_DATA: ModuleInfo[] = [
         visual: {
           kind: 'pov',
           presetId: 'pov_school_children_a22',
-          maneuverBadge: 'Вид водителя: дети у дороги (A22), школьный патруль и припаркованные машины',
+          imageSrc: './images/rules/play-zone-e51.jpg',
+          maneuverBadge: 'Вид водителя: жилая и игровая зона E51 (15 км/ч), дети у дороги и парковка только в карманах',
         },
       },
       {
@@ -1628,6 +1631,7 @@ export const MODULES_DATA: ModuleInfo[] = [
         visual: {
           kind: 'pov',
           presetId: 'pov_knallert_cykelgade',
+          imageSrc: './images/rules/cykelgade-knallert.jpg',
           maneuverBadge: 'Вид водителя: Knallert 30 на велодорожке и Knallert 45 с номером на дороге',
         },
       },
@@ -1850,13 +1854,13 @@ export const MODULES_DATA: ModuleInfo[] = [
         pointsRu: [
           'Обгон выполняется СЛЕВА. Запрещён на закрытых подъёмах/поворотах, перед переходами и переездами, при сплошной и под знак C51 (под C51 можно обгонять только двухколёсных).',
           'Справа можно опережать ТОЛЬКО: 1) когда впереди машина прижалась к центру и мигает налево; 2) в плотной пробке (køkørsel); 3) на полосах со стрелками.',
-          'Автомагистраль: допуск только ТС от 50 км/ч; полоса разгона для набора скорости; на 3-полосной магистрали авто с прицепом нельзя в 3-ю левую полосу; буксировка (макс. 30 км/ч) на въезд запрещена.',
+          'Автомагистраль: допуск только ТС от 50 км/ч (на подъёмах krybespor синий круг D 55 «50» означает обязательную МИНИМАЛЬНУЮ скорость 50 км/ч!); внимание на знак на въезде: при B 15 — слияние (sammenfletning), но если стоят B 11 и «акульи зубы» — действует БЕЗУСЛОВНАЯ уступка (ubetinget vigepligt)! Авто с прицепом нельзя в 3-ю левую полосу; буксировка запрещена.',
           'Аварийная полоса (Nødspor) и телефон SOS (Nødtelefon): на магистраль можно въезжать/съезжать только на развязках и в начале/конце; остановка в nødspor — только при поломке/ДТП, а nødtelefon разрешено использовать ТОЛЬКО в экстренном случае (НИКОГДА для личных сообщений!).',
         ],
         pointsDa: [
           'Overhaling sker VENSTRE OM. Forbudt ved uoverskuelige bakketoppe og sving, før fodgængerfelter og jernbaneoverkørsler, ved spærrelinje og ved tavle C51 (ved C51 må kun tohjulede overhales).',
           'Du må KUN køre forbi højre om: 1) når bilen foran er trukket ind mod midten og blinker til venstre; 2) ved tæt køkørsel; 3) i vognbaner med retningspile.',
-          'Motorvej: kun for motorkøretøjer, der må køre mindst 50 km/t; brug tilkørselsbanen til acceleration; på 3-sporet motorvej må bil med trailer ikke køre i 3. (venstre) bane; slæbning (maks. 30 km/t) er forbudt.',
+          'Motorvej: kun for motorkøretøjer ≥ 50 km/t (ved krybespor på bakke betyder blå cirkel D 55 «50» påbudt MINDSTE hastighed 50 km/t!); tjek tavlen på tilkørslen: B 15 = sammenfletning, men står der B 11 + hajtænder, har du UBETINGET VIGEPLIGT! På 3-sporet motorvej må bil med trailer ikke bruge 3. bane; slæbning er forbudt.',
           'Nødspor og nødtelefon (§ 46–47): du må kun køre på/af ved til- og frakørsler samt motorvejens start/slut; standsning i nødsporet er kun tilladt ved havari/uheld, og nødtelefonen må ALDRIG bruges til private beskeder!',
         ],
         trapRu: 'Если вы пропустили свой съезд на автомагистрали, сдавать назад по аварийной полосе категорически запрещено — езжайте до следующего съезда!',
@@ -2244,13 +2248,13 @@ export const MODULES_DATA: ModuleInfo[] = [
         whyRu: 'Датский парковочный диск (P-skive) на лобовом стекле крутится не к ближайшей минуте, а вперёд к 15 минутам. Плюс важно знать, куда выкрутить колёса на горке, чтобы машина не покатилась на проезжую часть.',
         whyDa: 'På den danske P-skive skal du altid runde frem til næste kvarter ved ankomst — aldrig stille tiden frem senere. Og på skråninger redder de drejede forhjul mod eller fra kantstenen din bil fra at trille ud i trafikken.',
         pointsRu: [
-          'P-skive (в правом нижнем углу лобового стекла) ставится вперёд до ближайших 15 минут (приехали в 10:04 → ставите 10:15). Подкручивать диск, не переставляя машину, запрещено.',
+          'P-skive (в правом нижнем углу лобового стекла) ставится вперёд до ближайших 15 минут (10:04 → 10:15). Три строки под знаком «P 1 time»: чёрный «8-17» = пн–пт, в скобках «(8-14)» = суббота, КРАСНЫЙ «9-12» = воскресенье и праздники (лимит 1 час действует и в вс 9–12, это НЕ запрет парковки; а остановка на 2–3 мин разрешена всегда без диска!).',
           'На двухсторонних улицах парковка только СПРАВА; на односторонней (E19) можно и справа, и слева.',
           'На тротуаре в городе парковаться запрещено, если нет специального знака/разметки.',
           'Парковка на уклоне: включите 1-ю/заднюю передачу (или P), затяните ручник и поверните передние колёса к бордюру (при спуске) или от бордюра (при подъёме).',
         ],
         pointsDa: [
-          'P-skiven (nederst til højre i forruden) stilles frem til nærmeste kvarter (ankomst kl. 10:04 → stil til 10:15). Det er forbudt at stille skiven frem uden at flytte bilen.',
+          'P-skiven (nederst til højre i forruden) stilles frem til nærmeste kvarter (10:04 → 10:15). Tre linjer under «P 1 time»: sort «8-17» = hverdage, parentes «(8-14)» = lørdag, RØD «9-12» = søn- og helligdage (1-times grænsen gælder også søndag 9–12 — det er IKKE parkeringsforbud, og standsning i 2–3 min er altid tilladt uden P-skive!).',
           'På tovejsveje parkeres kun til HØJRE; på ensrettet vej (E19) må du parkere både til højre og venstre.',
           'På fortov i byzone er parkering forbudt, medmindre særlig skiltning eller afmærkning tillader det.',
           'Parkering på hældning: sæt bilen i 1. gear/bakgear (eller P), træk håndbremsen og drej forhjulene ind mod kantstenen (ned ad bakke) eller væk fra kantstenen (op ad bakke).',
@@ -2586,7 +2590,8 @@ export const MODULES_DATA: ModuleInfo[] = [
         visual: {
           kind: 'pov',
           presetId: 'pov_alcohol_klip_law',
-          maneuverBadge: 'Сводка: 0,20 / 0,50‰ · 2 klip для новичков · 112/114 при ДТП',
+          imageSrc: './images/rules/accident-triangle-vest.jpg',
+          maneuverBadge: 'Сводка: 0,20 / 0,50‰ · 2 klip для новичков · жилет + треугольник 50/100 м и 112/114 при ДТП',
         },
       },
       {

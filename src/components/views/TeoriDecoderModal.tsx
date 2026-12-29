@@ -59,6 +59,41 @@ const DRIVE4YOU_QUESTION_IDS = [
   'q_m8_32_a',
   'q_m8_33_a',
   'q_m8_34_a',
+  'q_m1_36_a',
+  'q_m1_37_a',
+  'q_m2_36_a',
+  'q_m2_37_a',
+  'q_m3_36_a',
+  'q_m3_37_a',
+  'q_m4_36_a',
+  'q_m4_37_a',
+  'q_m5_36_a',
+  'q_m5_37_a',
+  'q_m6_36_a',
+  'q_m6_37_a',
+  'q_m7_36_a',
+  'q_m7_37_a',
+  'q_m8_36_a',
+  'q_m8_37_a',
+];
+
+const OFFICIAL_FSTYR_TRAPS_IDS = [
+  'q_m1_36_a',
+  'q_m1_37_a',
+  'q_m2_36_a',
+  'q_m2_37_a',
+  'q_m3_36_a',
+  'q_m3_37_a',
+  'q_m4_36_a',
+  'q_m4_37_a',
+  'q_m5_36_a',
+  'q_m5_37_a',
+  'q_m6_36_a',
+  'q_m6_37_a',
+  'q_m7_36_a',
+  'q_m7_37_a',
+  'q_m8_36_a',
+  'q_m8_37_a',
 ];
 
 const TEN_TRAPS_IDS = [
@@ -206,6 +241,50 @@ const DECODER_PHRASES: DecoderPhrase[] = [
       'Если на фото снег/лёд или знак A26 (олени у дороги), варианты «60 km/t достаточно» или «еду с прежней скоростью 70» — ❌ ОШИБКА. А треугольник A11 (толстая стрела + тонкий крест) — это «Farligt vejkryds», НЕ ж/д переезд (jernbaneoverkørsel)!',
     ukExplain:
       'Якщо на фото сніг/лід або знак A26 (олені біля дороги), варіанти «60 km/t достатньо» або «їду з тією ж швидкістю 70» — ❌ ПОМИЛКА. А трикутник A11 (товста стріла + тонкий хрест) — це «Farligt vejkryds», НЕ залізничний переїзд (jernbaneoverkørsel)!',
+  },
+  {
+    id: 'dec_c11_vending',
+    da: 'Ved tavle C 11,2 (Venstresving forbudt) er både venstresving og vending forbudt.',
+    verdict: 'key',
+    ruTitle: 'dtp.fstyr.dk: знак C 11,2 («Налево запрещено») запрещает И РАЗВОРОТ!',
+    ukTitle: 'dtp.fstyr.dk: знак C 11,2 («Ліворуч заборонено») забороняє І РОЗВОРОТ!',
+    ruExplain:
+      'Коварная ловушка реального госэкзамена: если стоит знак C 11,2 со стрелкой налево, отмечать нужно ОБА пункта — и «Venstresving er forbudt» (✅), и «Vending er forbudt» (✅)!',
+    ukExplain:
+      'Підступна пастка реального держіспиту: якщо стоїть знак C 11,2 зі стрілкою ліворуч, відмічати потрібно ОБИДВА пункти — і «Venstresving er forbudt» (✅), і «Vending er forbudt» (✅)!',
+  },
+  {
+    id: 'dec_flytter_foden',
+    da: 'Jeg flytter foden til bremsen og fortsætter forsigtigt.',
+    verdict: 'key',
+    ruTitle: '«Jeg flytter foden til bremsen» — любимый оборонительный ответ fstyr.dk!',
+    ukTitle: '«Jeg flytter foden til bremsen» — улюблена оборонна відповідь fstyr.dk!',
+    ruExplain:
+      'Зелёная стрелка направо в дождь рядом с велосипедистом, дети у дороги или переезд A72 без шлагбаума — на официальном экзамене всегда ищи и ставь галочку «переношу ногу на тормоз» (✅ bremseberedskab)!',
+    ukExplain:
+      'Зелена стрілка праворуч у дощ поруч із велосипедистом, діти біля дороги чи переїзд A72 без шлагбаума — на офіційному іспиті завжди шукай і став галочку «переношу ногу на гальмо» (✅ bremseberedskab)!',
+  },
+  {
+    id: 'dec_b11_motorvej',
+    da: 'Ved tavle B 11 og hajtænder på motorvejstilkørslen har jeg ubetinget vigepligt.',
+    verdict: 'key',
+    ruTitle: 'Въезд на автомагистраль со знаком B 11 = Ubetinget vigepligt, а НЕ слияние!',
+    ukTitle: 'В’їзд на автомагістраль зі знаком B 11 = Ubetinget vigepligt, а НЕ злиття!',
+    ruExplain:
+      'Не отвечай на автомате «sammenfletning» на каждом въезде на моторвей! Если на полосе разгона стоит треугольник B 11 («100 m») и «акульи зубы» — действует БЕЗУСЛОВНАЯ уступка (✅ ubetinget vigepligt). А синий круг D 55 «50» на подъёме (krybespor) = МИНИМАЛЬНАЯ скорость 50 км/ч!',
+    ukExplain:
+      'Не відповідай на автоматі «sammenfletning» на кожному в’їзді на моторвей! Якщо на смузі розгону стоїть трикутник B 11 («100 m») та «акулячі зуби» — діє БЕЗУМОВНЕ надання переваги (✅ ubetinget vigepligt). А синє коло D 55 «50» на підйомі (krybespor) = МІНІМАЛЬНА швидкість 50 км/год!',
+  },
+  {
+    id: 'dec_p_3_linjer',
+    da: 'Røde tal under en blå P-tavle gælder søn- og helligdage og betyder ikke parkeringsforbud.',
+    verdict: 'trap',
+    ruTitle: 'Красные цифры «9-12» под синим знаком P — это ВОСКРЕСЕНЬЕ, а не запрет!',
+    ukTitle: 'Червоні цифри «9-12» під синім знаком P — це НЕДІЛЯ, а не заборона!',
+    ruExplain:
+      '3 строки под «P 1 time»: чёрный 8-17 = будни, скобки (8-14) = суббота, красный 9-12 = воскресенье и праздники. Утверждение «в воскресенье 9–12 парковка запрещена» — ❌ ЛОВУШКА (там просто действует лимит 1 час, а на 2–3 мин остановиться можно вообще без P-skive!).',
+    ukExplain:
+      '3 рядки під «P 1 time»: чорний 8-17 = будні, дужки (8-14) = субота, червоний 9-12 = неділя та свята. Твердження «у неділю 9–12 паркування заборонене» — ❌ ПАСТКА (там просто діє ліміт 1 год, а на 2–3 хв зупинитися можна взагалі без P-skive!).',
   },
 ];
 
@@ -645,8 +724,8 @@ export const TeoriDecoderModal: React.FC<TeoriDecoderModalProps> = ({
               <section className="space-y-2.5">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                   {pick(
-                    '10 главных формулировок-ключей и ловушек Færdselsstyrelsen / Drive4you',
-                    '10 головних формулювань-ключів і пасток Færdselsstyrelsen / Drive4you'
+                    '14 главных формулировок-ключей и ловушек dtp.fstyr.dk / Drive4you',
+                    '14 головних формулювань-ключів і пасток dtp.fstyr.dk / Drive4you'
                   )}
                 </h3>
                 <div className="grid gap-3 md:grid-cols-2">
@@ -849,17 +928,34 @@ export const TeoriDecoderModal: React.FC<TeoriDecoderModalProps> = ({
                   type="button"
                   onClick={() =>
                     launchSet(
-                      pick('Большой тренажёр Drive4you (32 билета)', 'Великий тренажер Drive4you (32 білети)'),
+                      pick('16 ловушек реального dtp.fstyr.dk', '16 пасток реального dtp.fstyr.dk'),
                       pick(
-                        'Все ловушки Drive4you, Selvstudie M1 (3.1, 3.2, 6.1, 6.2) и скрытые § законы Дании',
-                        'Усі пастки Drive4you, Selvstudie M1 (3.1, 3.2, 6.1, 6.2) та приховані § закони Данії'
+                        'Свежие ловушки госэкзамена Færdselsstyrelsen: C11,2 разворот, B11 на моторвее, D55 (50), P-знак 3 строки, 4/4 чекбоксы и зелёная стрелка в дождь',
+                        'Свіжі пастки держіспиту Færdselsstyrelsen: C11,2 розворот, B11 на моторвеї, D55 (50), P-знак 3 рядки, 4/4 чекбокси та зелена стрілка в дощ'
+                      ),
+                      OFFICIAL_FSTYR_TRAPS_IDS
+                    )
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-rose-500"
+                >
+                  <Play className="h-3.5 w-3.5 fill-current" />
+                  <span>{pick('Ловушки dtp.fstyr.dk (16)', 'Пастки dtp.fstyr.dk (16)')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    launchSet(
+                      pick('Полный тренажёр ловушек (48 билетов)', 'Повний тренажер пасток (48 білетів)'),
+                      pick(
+                        'Все ловушки dtp.fstyr.dk + Drive4you, Selvstudie M1 (3.1, 3.2, 6.1, 6.2) и скрытые § законы Дании',
+                        'Усі пастки dtp.fstyr.dk + Drive4you, Selvstudie M1 (3.1, 3.2, 6.1, 6.2) та приховані § закони Данії'
                       ),
                       DRIVE4YOU_QUESTION_IDS
                     )
                   }
                   className="inline-flex items-center gap-1.5 rounded-xl border border-teal-300 bg-teal-50 px-3.5 py-2 text-xs font-bold text-teal-800 transition-colors hover:bg-teal-100 dark:border-teal-800 dark:bg-teal-950/60 dark:text-teal-300"
                 >
-                  <span>{pick('Весь сет Drive4you (32)', 'Весь сет Drive4you (32)')}</span>
+                  <span>{pick('Весь сет ловушек (48)', 'Весь сет пасток (48)')}</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </button>
               </>
