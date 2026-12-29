@@ -5,8 +5,11 @@ import {
   BOX_INTERVALS_MS,
   buildExamQuestions,
   buildHardcoreExamQuestions,
+  buildRealisticRandomExam,
   buildSmartSession,
   computeProgressStats,
+  isLovtekstQuestion,
+  REAL_EXAM_MODULE_QUOTAS,
   updateSRSRecord,
 } from '../src/services/srsEngine';
 import { SRSRecord } from '../src/types';
@@ -179,4 +182,27 @@ test('buildHardcoreExamQuestions prioritizes Box 1 and trap modules cleanly', ()
   assert.equal(hardcore.length, 25);
   assert.equal(new Set(hardcore.map((q) => q.id)).size, 25);
   assert.ok(hardcore.some((q) => q.id === trapFail.id));
+});
+
+test('buildRealisticRandomExam respects Færdselsstyrelsen quotas, § Lovtekst minimum, and excludes recent exam IDs', () => {
+  const first = buildRealisticRandomExam(QUESTIONS_BANK, 25, new Set(), 4);
+  assert.equal(first.length, 25);
+  const firstIds = new Set(first.map((q) => q.id));
+  assert.equal(firstIds.size, 25);
+
+  const byMod = new Map<number, number>();
+  for (const q of first) byMod.set(q.moduleId, (byMod.get(q.moduleId) ?? 0) + 1);
+  for (const [mStr, expected] of Object.entries(REAL_EXAM_MODULE_QUOTAS)) {
+    assert.equal(byMod.get(Number(mStr)), expected, `Expected ${expected} questions from module ${mStr}`);
+  }
+  assert.ok(
+    first.filter((q) => isLovtekstQuestion(q)).length >= 4,
+    'Expected at least 4 § Lovtekst questions in realistic exam'
+  );
+
+  // Second consecutive exam excludes all 25 IDs from first exam (0 overlap!)
+  const second = buildRealisticRandomExam(QUESTIONS_BANK, 25, firstIds, 4);
+  assert.equal(second.length, 25);
+  const overlap = second.filter((q) => firstIds.has(q.id));
+  assert.equal(overlap.length, 0, `Expected 0 repeated questions between consecutive exams, got ${overlap.length}`);
 });

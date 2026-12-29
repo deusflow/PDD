@@ -321,8 +321,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
               {pick(
-                'Строгий симулятор Teoriprøven: минимум 20 из 25 для сдачи.',
-                'Суворий симулятор Teoriprøven: мінімум 20 з 25 для складання.'
+                'Новый случайный сет из 25 билетов каждый раз без повторов (веса Færdselsstyrelsen, ≥ 20/25).',
+                'Новий випадковий сет із 25 білетів щоразу без повторів (ваги Færdselsstyrelsen, ≥ 20/25).'
               )}
             </p>
           </div>

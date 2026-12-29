@@ -14,14 +14,25 @@ import {
   RotateCcw,
   Scale,
   ShieldAlert,
+  Shuffle,
   Volume2,
   XCircle,
 } from 'lucide-react';
 import { QUESTIONS_BANK } from '../../data/questionsBank';
 import { useUiLang } from '../../i18n/UiLangContext';
 import { danishSpeech } from '../../services/speech';
-import { COURSE_EXAM_DRAFT_KEY, EXAM_DRAFT_KEY } from '../../services/sessionPersistence';
-import { buildExamQuestions, buildHardcoreExamQuestions } from '../../services/srsEngine';
+import {
+  clearRecentExamIds,
+  COURSE_EXAM_DRAFT_KEY,
+  EXAM_DRAFT_KEY,
+  loadRecentExamIds,
+  recordRecentExamIds,
+} from '../../services/sessionPersistence';
+import {
+  buildExamQuestions,
+  buildHardcoreExamQuestions,
+  buildRealisticRandomExam,
+} from '../../services/srsEngine';
 import { ExamAttemptSummary, LanguageMode, SRSRecord, TeoriQuestion } from '../../types';
 import { BilingualText } from '../common/BilingualText';
 import { SpeakButton } from '../common/SpeakButton';
@@ -43,9 +54,10 @@ interface ExamSimulatorViewProps {
   onTrainFailedQuestions: (questions: TeoriQuestion[]) => void;
 }
 
-type ExamIntensity = 'standard' | 'hardcore';
+type ExamIntensity = 'realistic_random' | 'standard' | 'hardcore';
 
 const EXAM_CONFIG: Record<ExamIntensity, { durationSec: number; passThreshold: number }> = {
+  realistic_random: { durationSec: 25 * 60, passThreshold: 20 },
   standard: { durationSec: 25 * 60, passThreshold: 20 },
   hardcore: { durationSec: 20 * 60, passThreshold: 22 },
 };
@@ -120,8 +132,9 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
     Boolean(initialAutoDraft?.draft.officialMode)
   );
   const [examIntensity, setExamIntensity] = useState<ExamIntensity>(
-    () => initialAutoDraft?.draft.examIntensity ?? 'standard'
+    () => initialAutoDraft?.draft.examIntensity ?? (autoStart ? 'standard' : 'realistic_random')
   );
+  const [recentPoolIds, setRecentPoolIds] = useState<string[]>(() => loadRecentExamIds());
   const activeConfig = EXAM_CONFIG[examIntensity];
   const [examQuestions, setExamQuestions] = useState<TeoriQuestion[]>(() =>
     autoStart
@@ -363,10 +376,20 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
     clearExamDraft(draftKey);
     setPendingDraft(null);
     const cfg = EXAM_CONFIG[examIntensity];
-    const selected =
-      examIntensity === 'hardcore'
-        ? buildHardcoreExamQuestions(questions, 25, srsMap)
-        : buildExamQuestions(questions, 25, srsMap);
+    let selected: TeoriQuestion[];
+    if (examIntensity === 'realistic_random') {
+      const currentRecent = loadRecentExamIds();
+      selected = buildRealisticRandomExam(questions, 25, new Set(currentRecent), 4);
+      const updatedRecent = recordRecentExamIds(
+        selected.map((q) => q.id),
+        questions.length
+      );
+      setRecentPoolIds(updatedRecent);
+    } else if (examIntensity === 'hardcore') {
+      selected = buildHardcoreExamQuestions(questions, 25, srsMap);
+    } else {
+      selected = buildExamQuestions(questions, 25, srsMap);
+    }
     setExamQuestions(selected);
     setCurrentIndex(0);
     setAnswers({});
@@ -429,7 +452,33 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
             </div>
           </div>
 
-          <div className="mt-5 grid gap-2.5 sm:grid-cols-2">
+          <div className="mt-5 grid gap-2.5 sm:grid-cols-3">
+            <button
+              type="button"
+              onClick={() => setExamIntensity('realistic_random')}
+              className={`rounded-2xl border p-3.5 text-left transition-all ${
+                examIntensity === 'realistic_random'
+                  ? 'border-teal-600 bg-teal-50/75 ring-1 ring-teal-600 dark:border-teal-400 dark:bg-teal-950/35 dark:ring-teal-400'
+                  : 'border-zinc-200 bg-zinc-50/70 hover:bg-zinc-100/70 dark:border-zinc-800 dark:bg-zinc-950/50'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1 text-xs font-bold text-teal-800 dark:text-teal-300">
+                  <Shuffle className="h-3.5 w-3.5" />
+                  {pick('Реальный рандом', 'Реальний рандом')}
+                </span>
+                <span className="rounded-md bg-teal-100 px-1.5 py-0.5 text-[10px] font-bold text-teal-800 dark:bg-teal-950 dark:text-teal-300">
+                  25:00 · ≥ 20/25
+                </span>
+              </div>
+              <p className="mt-1 text-[11px] leading-relaxed text-zinc-600 dark:text-zinc-400">
+                {pick(
+                  'Каждый раз новый набор 25 билетов без повторов по весам Færdselsstyrelsen (5× Vigepligt, 4× Знаки, 4+ §-закона).',
+                  'Щоразу новий набір 25 білетів без повторів за вагами Færdselsstyrelsen (5× Vigepligt, 4× Знаки, 4+ §-закони).'
+                )}
+              </p>
+            </button>
+
             <button
               type="button"
               onClick={() => setExamIntensity('standard')}
@@ -441,7 +490,7 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold text-zinc-900 dark:text-zinc-100">
-                  {pick('Стандартный Teoriprøven', 'Стандартний Teoriprøven')}
+                  {pick('Умный (по ошибкам)', 'Розумний (за помилками)')}
                 </span>
                 <span className="rounded-md bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
                   25:00 · ≥ 20/25
@@ -449,8 +498,8 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
               </div>
               <p className="mt-1 text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
                 {pick(
-                  'Официальный баланс по всем 8 модулям программы, приоритет на слабые темы Box 1.',
-                  'Офіційний баланс за всіма 8 модулями програми, пріоритет на слабкі теми Box 1.'
+                  'Ровный охват всех 8 модулей с приоритетом на ваши ошибки Box 1 и новые билеты Box 0.',
+                  'Рівне охоплення всіх 8 модулів із пріоритетом на ваші помилки Box 1 та нові білети Box 0.'
                 )}
               </p>
             </button>
@@ -467,7 +516,7 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1 text-xs font-bold text-rose-700 dark:text-rose-300">
                   <Flame className="h-3.5 w-3.5" />
-                  {pick('Ловушки и сложные билеты', 'Пастки та складні білети')}
+                  {pick('Хардкор: ловушки', 'Хардкор: пастки')}
                 </span>
                 <span className="rounded-md bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-800 dark:bg-rose-950 dark:text-rose-300">
                   20:00 · ≥ 22/25
@@ -475,12 +524,41 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
               </div>
               <p className="mt-1 text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
                 {pick(
-                  'Упор на vigepligt, 5м/10м/12м парковки, Glatbane, 0,20‰, тоннель и ваши ошибки Box 1.',
-                  'Акцент на vigepligt, паркування 5м/10м/12м, Glatbane, 0,20‰, тунель та ваші помилки Box 1.'
+                  'Жёсткий таймер: vigepligt, 5м/10м/12м парковки, Glatbane, 0,20‰, тоннель и ваши ошибки Box 1.',
+                  'Жорсткий таймер: vigepligt, паркування 5м/10м/12м, Glatbane, 0,20‰, тунель та ваші помилки Box 1.'
                 )}
               </p>
             </button>
           </div>
+
+          {examIntensity === 'realistic_random' && (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-teal-200/80 bg-teal-50/50 px-3.5 py-2.5 text-xs dark:border-teal-900/50 dark:bg-teal-950/20">
+              <div className="flex items-center gap-2 text-teal-900 dark:text-teal-200">
+                <Shuffle className="h-3.5 w-3.5 shrink-0 text-teal-600 dark:text-teal-400" />
+                <span>
+                  {pick('Свежих билетов без повторов:', 'Свіжих білетів без повторів:')}{' '}
+                  <strong>{Math.max(0, questions.length - recentPoolIds.length)} / {questions.length}</strong>{' '}
+                  <span className="text-[11px] opacity-80">
+                    ({pick('ещё ~', 'ще ~')}
+                    {Math.max(1, Math.floor(Math.max(0, questions.length - recentPoolIds.length) / 25))}{' '}
+                    {pick('уникальных экзаменов', 'унікальних іспитів')})
+                  </span>
+                </span>
+              </div>
+              {recentPoolIds.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearRecentExamIds();
+                    setRecentPoolIds([]);
+                  }}
+                  className="rounded-lg border border-teal-300/80 bg-white px-2.5 py-1 text-[11px] font-semibold text-teal-800 transition-colors hover:bg-teal-50 dark:border-teal-800 dark:bg-zinc-900 dark:text-teal-300"
+                >
+                  {pick('Сбросить пул', 'Скинути пул')}
+                </button>
+              )}
+            </div>
+          )}
 
           <div className="mt-4 grid grid-cols-3 gap-3">
             <div className="rounded-2xl border border-zinc-200 bg-zinc-50 p-3.5 text-center dark:border-zinc-800 dark:bg-zinc-950/60">
@@ -698,9 +776,12 @@ export const ExamSimulatorView: React.FC<ExamSimulatorViewProps> = ({
                 <button
                   type="button"
                   onClick={startExam}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-xs font-bold text-zinc-800 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-teal-300 bg-teal-50 px-4 py-2.5 text-xs font-bold text-teal-800 transition-colors hover:bg-teal-100 dark:border-teal-800 dark:bg-teal-950/60 dark:text-teal-300"
                 >
-                  {pick('Новый экзамен', 'Новий іспит')}
+                  <Shuffle className="h-3.5 w-3.5" />
+                  {examIntensity === 'realistic_random'
+                    ? pick('Новый случайный экзамен (25)', 'Новий випадковий іспит (25)')
+                    : pick('Новый экзамен', 'Новий іспит')}
                 </button>
               )}
             </div>

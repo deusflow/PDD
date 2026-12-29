@@ -423,3 +423,121 @@ export function buildHardcoreExamQuestions(
 
   return picked;
 }
+
+/**
+ * Official Færdselsstyrelsen Kategori B topic weight distribution for a 25-question exam:
+ * prioritizes Vigepligt/Kryds (M4) and Signs/Markings (M3) while covering all 8 modules.
+ */
+export const REAL_EXAM_MODULE_QUOTAS: Record<number, number> = {
+  4: 5, // Vigepligt, kryds, overhaling
+  3: 4, // Skilte, afmærkning, lyssignaler
+  5: 3, // Bløde trafikanter, bus, skolepatrulje
+  6: 3, // Motorvej, hastighed, påhængsvogn
+  7: 3, // Standsning & parkering
+  8: 3, // Mørke, føre, alkohol, § 9 uheld
+  1: 2, // Teknik, udstyr, ejer/fører, 17-årige
+  2: 2, // Grundregler § 3, spejle, manøvrer
+};
+
+export function isLovtekstQuestion(q: TeoriQuestion): boolean {
+  return (
+    q.situationDa.includes('§') ||
+    /lovtekst/i.test(q.situationDa) ||
+    /lovtekst/i.test(q.visual.captionDa ?? '')
+  );
+}
+
+/**
+ * Builds a realistic random 25-question Færdselsstyrelsen Teoriprøve:
+ * - Strictly avoids repeating questions in `excludeIds` until the fresh pool is exhausted
+ * - Mirrors real Danish exam topic weights (`REAL_EXAM_MODULE_QUOTAS`)
+ * - Guarantees at least `minLovtekst` (default 4) § Lovtekst legal-text tickets per exam
+ */
+export function buildRealisticRandomExam(
+  allQuestions: TeoriQuestion[],
+  count: number = 25,
+  excludeIds: ReadonlySet<string> = new Set(),
+  minLovtekst: number = 4
+): TeoriQuestion[] {
+  const byModule = new Map<number, { fresh: TeoriQuestion[]; used: TeoriQuestion[] }>();
+  for (const q of allQuestions) {
+    const bucket = byModule.get(q.moduleId) ?? { fresh: [], used: [] };
+    if (excludeIds.has(q.id)) bucket.used.push(q);
+    else bucket.fresh.push(q);
+    byModule.set(q.moduleId, bucket);
+  }
+
+  for (const bucket of byModule.values()) {
+    bucket.fresh = shuffleSlice(bucket.fresh);
+    bucket.used = shuffleSlice(bucket.used);
+  }
+
+  const selected: TeoriQuestion[] = [];
+  const selectedIds = new Set<string>();
+  const moduleCounts = new Map<number, number>();
+
+  const targetQuotas = new Map<number, number>();
+  if (count === 25) {
+    for (const [mStr, quota] of Object.entries(REAL_EXAM_MODULE_QUOTAS)) {
+      targetQuotas.set(Number(mStr), quota);
+    }
+  } else {
+    const modules = Array.from(byModule.keys()).sort((a, b) => a - b);
+    modules.forEach((mId, i) => {
+      targetQuotas.set(mId, Math.floor(count / modules.length) + (i < count % modules.length ? 1 : 0));
+    });
+  }
+
+  const tryPick = (q: TeoriQuestion): boolean => {
+    if (selectedIds.has(q.id) || selected.length >= count) return false;
+    selected.push(q);
+    selectedIds.add(q.id);
+    moduleCounts.set(q.moduleId, (moduleCounts.get(q.moduleId) ?? 0) + 1);
+    return true;
+  };
+
+  // Phase 1: Guarantee realistic § Lovtekst tickets first (fresh first, then used), respecting quotas
+  const freshLovtekst = shuffleSlice(
+    allQuestions.filter((q) => isLovtekstQuestion(q) && !excludeIds.has(q.id))
+  );
+  const usedLovtekst = shuffleSlice(
+    allQuestions.filter((q) => isLovtekstQuestion(q) && excludeIds.has(q.id))
+  );
+  let lovtekstPicked = 0;
+  for (const candidate of [...freshLovtekst, ...usedLovtekst]) {
+    if (lovtekstPicked >= Math.min(minLovtekst, count)) break;
+    const quota = targetQuotas.get(candidate.moduleId) ?? 3;
+    const current = moduleCounts.get(candidate.moduleId) ?? 0;
+    if (current < quota && tryPick(candidate)) {
+      lovtekstPicked += 1;
+    }
+  }
+
+  // Phase 2: Fill each module up to its official Færdselsstyrelsen quota (fresh first, then used)
+  const moduleOrder = shuffleSlice(Array.from(byModule.keys()));
+  for (const mId of moduleOrder) {
+    const quota = targetQuotas.get(mId) ?? 3;
+    const bucket = byModule.get(mId);
+    if (!bucket) continue;
+    for (const candidate of [...bucket.fresh, ...bucket.used]) {
+      if ((moduleCounts.get(mId) ?? 0) >= quota || selected.length >= count) break;
+      tryPick(candidate);
+    }
+  }
+
+  // Phase 3: Safety top-up if any module had fewer questions than its quota
+  if (selected.length < count) {
+    const remainingFresh = shuffleSlice(
+      allQuestions.filter((q) => !selectedIds.has(q.id) && !excludeIds.has(q.id))
+    );
+    const remainingUsed = shuffleSlice(
+      allQuestions.filter((q) => !selectedIds.has(q.id) && excludeIds.has(q.id))
+    );
+    for (const candidate of [...remainingFresh, ...remainingUsed]) {
+      if (selected.length >= count) break;
+      tryPick(candidate);
+    }
+  }
+
+  return shuffleSlice(selected);
+}

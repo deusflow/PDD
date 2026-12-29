@@ -19,6 +19,7 @@ export const FREE_SESSION_META_KEY = 'dk_free_session_meta_v1';
 export const QUIZ_DRAFT_PREFIX = 'dk_quiz_draft_v1_';
 export const EXAM_DRAFT_KEY = 'dk_exam_draft_v1';
 export const COURSE_EXAM_DRAFT_KEY = 'dk_course_exam_draft_v1';
+export const EXAM_RECENT_POOL_KEY = 'dk_exam_recent_pool_v1';
 
 export interface PersistedNavState {
   activeTab: ActiveTab;
@@ -429,6 +430,29 @@ export function clearQuizDraft(draftKey: string, storage?: StorageLike): void {
   safeRemove(`${QUIZ_DRAFT_PREFIX}${draftKey}`, storage);
 }
 
+export function loadRecentExamIds(storage?: StorageLike): string[] {
+  const raw = safeReadJson(EXAM_RECENT_POOL_KEY, storage);
+  if (!Array.isArray(raw)) return [];
+  return Array.from(new Set(raw.filter((id): id is string => typeof id === 'string' && id.length > 0)));
+}
+
+export function recordRecentExamIds(
+  usedIds: string[],
+  totalPoolSize: number,
+  storage?: StorageLike
+): string[] {
+  const prev = loadRecentExamIds(storage);
+  const merged = Array.from(new Set([...prev, ...usedIds]));
+  // Auto-cycle pool once almost every question has been seen so fresh runs continue smoothly
+  const next = merged.length >= Math.max(25, totalPoolSize - 10) ? [...usedIds] : merged;
+  safeWriteJson(EXAM_RECENT_POOL_KEY, next, storage);
+  return next;
+}
+
+export function clearRecentExamIds(storage?: StorageLike): void {
+  safeRemove(EXAM_RECENT_POOL_KEY, storage);
+}
+
 export function clearAllSessionPersistence(storage?: StorageLike): void {
   const store = resolveStorage(storage);
   if (!store) return;
@@ -439,6 +463,7 @@ export function clearAllSessionPersistence(storage?: StorageLike): void {
   safeRemove(FREE_SESSION_META_KEY, store);
   safeRemove(EXAM_DRAFT_KEY, store);
   safeRemove(COURSE_EXAM_DRAFT_KEY, store);
+  safeRemove(EXAM_RECENT_POOL_KEY, store);
 
   if (typeof store.length === 'number' && typeof store.key === 'function') {
     try {

@@ -134,7 +134,7 @@ test('MODULES_UK covers all 8 modules, goals, metrics, cheatSheet rules, and alg
   }
 });
 
-test('QUESTIONS_UK covers all 272 questions, captions, badges, and subQuestions with matching IDs', () => {
+test('QUESTIONS_UK covers all 280 questions, captions, badges, and subQuestions with matching IDs', () => {
   assert.equal(Object.keys(QUESTIONS_UK).length, QUESTIONS_BANK.length);
   for (const q of QUESTIONS_BANK) {
     const uk = QUESTIONS_UK[q.id];

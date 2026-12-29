@@ -20,8 +20,8 @@ function extractHotspotIds(): Set<string> {
   return new Set(Array.from(matches, (m) => m[1]));
 }
 
-test('QUESTIONS_BANK has 272 unique questions evenly distributed across modules 1..8 with balanced Ja/Nej', () => {
-  assert.equal(QUESTIONS_BANK.length, 272);
+test('QUESTIONS_BANK has 280 unique questions evenly distributed across modules 1..8 with balanced Ja/Nej', () => {
+  assert.equal(QUESTIONS_BANK.length, 280);
   const qIds = new Set<string>();
   const sqIds = new Set<string>();
   const counts = new Map<number, number>();
@@ -72,7 +72,7 @@ test('QUESTIONS_BANK has 272 unique questions evenly distributed across modules 
   );
 
   for (let m = 1; m <= 8; m += 1) {
-    assert.equal(counts.get(m), 34, `Expected 34 questions in module ${m}`);
+    assert.equal(counts.get(m), 35, `Expected 35 questions in module ${m}`);
   }
 
   const trueRatio = trueCount / (trueCount + falseCount);
